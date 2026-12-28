@@ -2,12 +2,12 @@
 
 **Interactive 155-Currency Spatial Telemetry & X̄ Control Chart Dashboard**
 
-[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-155%20Currencies%20%C2%B7%20vs%20IMF%20SDR-0EA5C6?style=flat-square&logo=githubpages&logoColor=F4FBFF)](https://muhamad-fadhli-alfarizi.github.io/rupiah-sdr-observatory/)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-155%20Currencies%20%C2%B7%20vs%20IMF%20SDR-0EA5C6?style=flat-square&logo=githubpages&logoColor=F4FBFF)](https://fadhlialfarizi.github.io/rupiah-sdr-observatory/)
 [![Publication](https://img.shields.io/badge/SNSA%20V%20(2026)-BIAStatistics%206(2)%20pp.%2063%E2%80%9370-14534B?style=flat-square)](https://biastatistics.statistics.unpad.ac.id/?journal=biastatistics-special-issue&page=article&op=view&path%5B%5D=365)
 [![ISSN](https://img.shields.io/badge/ISSN-2087--2590%20%7C%202599--2546-C2742A?style=flat-square)](http://prosiding.snsa.statistics.unpad.ac.id)
 [![License: MIT](https://img.shields.io/badge/License-MIT-5EEAD4?style=flat-square)](./LICENSE)
 
-> **Live Interactive Dashboard:** [muhamad-fadhli-alfarizi.github.io/rupiah-sdr-observatory](https://muhamad-fadhli-alfarizi.github.io/rupiah-sdr-observatory/)
+> **Live Interactive Dashboard:** [fadhlialfarizi.github.io/rupiah-sdr-observatory](https://fadhlialfarizi.github.io/rupiah-sdr-observatory/)
 > Built to visualize and interactively stress-test *"Analisis Performa Rupiah Terhadap Mata Uang Global Menggunakan X̄ Control Chart"* (**Seminar Nasional Statistika Aktuaria V, 2026** · *BIAStatistics Special Issue*, Vol. 6 No. 2, pp. 63–70, Universitas Padjadjaran).
 
 ---
