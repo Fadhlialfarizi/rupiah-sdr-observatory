@@ -17,7 +17,7 @@ import {
   TOP10_TABLE2,
   classifyZ,
   fmtZ
-} from './paper-data.js?v=polish13';
+} from './paper-data.js?v=polish14';
 
 const TOPO_URL = 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js';
 const ATLAS_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json';
@@ -1252,8 +1252,8 @@ export class RupiahGlobe {
       ctx.fill();
     }
 
-    // Draw only focal / IDR / selected / hovered nodes with halos, shapes & rim-safe clamped labels
-    ctx.font = '700 9.5px "JetBrains Mono", monospace';
+    // Draw only focal / IDR / selected / hovered nodes with halos & shapes first; labels in top pass
+    const labelQueue = [];
     for (let i = 0; i < focalQueue.length; i++) {
       const [n, sx, sy, depth, isHov] = focalQueue[i];
       const r = isHov ? 5.2 : n.r;
@@ -1294,29 +1294,36 @@ export class RupiahGlobe {
       ctx.stroke();
 
       if (n.showLabelBase || isHov || (n.showLayerLabel && depth > 0.22)) {
-        const tw = n.tagW || ctx.measureText(n.tag).width;
-        const boxW = tw + 8;
-        const dy = sy - cy;
-        const chordHalf = Math.max(0, Math.sqrt(Math.max(0, baseR * baseR - dy * dy)) - 8);
-        const rightLimit = cx + chordHalf;
-        const leftLimit = cx - chordHalf;
-
-        let lx = sx + r + 6;
-        if (lx + boxW > rightLimit) {
-          lx = sx - r - 6 - tw;
-        }
-        lx = Math.max(leftLimit + 4, Math.min(rightLimit - tw - 4, lx));
-        const ly = Math.max(cy - baseR + 15, Math.min(cy + baseR - 6, sy + 3));
-
-        ctx.globalAlpha = 0.96;
-        ctx.fillStyle = 'rgba(12, 13, 16, 0.92)';
-        ctx.fillRect(lx - 4, ly - 10, boxW, 13.5);
-        ctx.strokeStyle = n.isCritIDR ? 'rgba(239, 68, 68, 0.5)' : 'rgba(255, 255, 255, 0.2)';
-        ctx.lineWidth = 0.8;
-        ctx.strokeRect(lx - 4, ly - 10, boxW, 13.5);
-        ctx.fillStyle = n.isCritIDR ? '#fca5a5' : '#f4f4f5';
-        ctx.fillText(n.tag, lx, ly);
+        labelQueue.push([n, sx, sy, r]);
       }
+    }
+
+    // Top pass: rim-safe clamped pill labels never obscured by neighboring markers
+    ctx.font = '700 9.5px "JetBrains Mono", monospace';
+    ctx.globalAlpha = 0.98;
+    for (let i = 0; i < labelQueue.length; i++) {
+      const [n, sx, sy, r] = labelQueue[i];
+      const tw = n.tagW || ctx.measureText(n.tag).width;
+      const boxW = tw + 8;
+      const dy = sy - cy;
+      const chordHalf = Math.max(0, Math.sqrt(Math.max(0, baseR * baseR - dy * dy)) - 8);
+      const rightLimit = cx + chordHalf;
+      const leftLimit = cx - chordHalf;
+
+      let lx = sx + r + 6;
+      if (lx + boxW > rightLimit) {
+        lx = sx - r - 6 - tw;
+      }
+      lx = Math.max(leftLimit + 4, Math.min(rightLimit - tw - 4, lx));
+      const ly = Math.max(cy - baseR + 15, Math.min(cy + baseR - 6, sy + 3));
+
+      ctx.fillStyle = 'rgba(12, 13, 16, 0.94)';
+      ctx.fillRect(lx - 4, ly - 10, boxW, 13.5);
+      ctx.strokeStyle = n.isCritIDR ? 'rgba(239, 68, 68, 0.55)' : 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(lx - 4, ly - 10, boxW, 13.5);
+      ctx.fillStyle = n.isCritIDR ? '#fca5a5' : '#f4f4f5';
+      ctx.fillText(n.tag, lx, ly);
     }
     ctx.globalAlpha = 1;
 

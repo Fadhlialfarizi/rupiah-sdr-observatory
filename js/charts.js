@@ -17,7 +17,7 @@ import {
   fmtIDR,
   fmtZ,
   twoSidedConfidencePct
-} from './paper-data.js?v=polish13';
+} from './paper-data.js?v=polish14';
 
 function el(tag, attrs = {}, text = null) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);

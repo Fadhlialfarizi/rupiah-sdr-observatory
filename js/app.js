@@ -23,8 +23,8 @@ import {
   fmtZ,
   oneSidedConfidencePct,
   twoSidedConfidencePct
-} from './paper-data.js?v=polish13';
-import { RupiahGlobe } from './globe.js?v=polish13';
+} from './paper-data.js?v=polish14';
+import { RupiahGlobe } from './globe.js?v=polish14';
 import {
   renderCapsuleTrajectory,
   renderConfidenceSemiGauge,
@@ -33,8 +33,8 @@ import {
   renderMiniSparkline,
   renderPopoverMiniChart,
   renderRadialMix
-} from './charts.js?v=polish13';
-import { applyLanguage, getSavedLanguage } from './i18n.js?v=polish13';
+} from './charts.js?v=polish14';
+import { applyLanguage, getSavedLanguage } from './i18n.js?v=polish14';
 
 const state = {
   view: 'overview',
@@ -226,6 +226,7 @@ function openPopover(code, triggerEl = null) {
   state.popoverOpen = true;
   updatePopover();
   $('#detail-popover').classList.add('open');
+  $('.globe-hero')?.classList.add('popover-active');
   $('#idr-alert-pill').setAttribute('aria-expanded', 'true');
   syncGlobes(true);
   requestAnimationFrame(() => $('#pop-close-btn')?.focus());
@@ -235,6 +236,7 @@ function closePopover(restoreFocus = true) {
   if (!state.popoverOpen) return;
   state.popoverOpen = false;
   $('#detail-popover').classList.remove('open');
+  $('.globe-hero')?.classList.remove('popover-active');
   $('#idr-alert-pill').setAttribute('aria-expanded', 'false');
   if (restoreFocus && lastPopoverTrigger && typeof lastPopoverTrigger.focus === 'function' && lastPopoverTrigger.isConnected) {
     lastPopoverTrigger.focus();

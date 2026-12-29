@@ -775,6 +775,11 @@ a {
   padding: 6px;
 }
 
+.globe-hero.popover-active,
+.globe-hero:has(.detail-popover.open) {
+  z-index: 35;
+}
+
 .globe-ambient {
   display: none;
 }
@@ -1151,17 +1156,17 @@ a {
   visibility: visible;
 }
 
-/* Floating Currency Detail Popover — frosted liquid glass */
+/* Floating Currency Detail Popover — opaque liquid glass above cards & layer pills */
 .detail-popover {
   position: absolute;
-  right: 84px;
+  right: 92px;
   top: 8px;
   width: 256px;
-  z-index: 30;
+  z-index: 40;
   border-radius: 19px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(26, 28, 34, 0.88) 28%, rgba(13, 14, 18, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  box-shadow: 0 24px 56px -14px rgba(4, 5, 8, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  background: linear-gradient(160deg, rgba(30, 32, 39, 0.98) 0%, rgba(18, 19, 24, 0.99) 34%, rgba(11, 12, 16, 0.99) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 24px 56px -14px rgba(4, 5, 8, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   padding: 0;
   overflow: hidden;
   display: none;
