@@ -24,9 +24,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script>try{if(window.self!==window.top)document.documentElement.classList.add('is-embedded');}catch(_){document.documentElement.classList.add('is-embedded');}</script>
-  <link rel="stylesheet" href="css/styles.css?v=mono12" />
+  <link rel="stylesheet" href="css/styles.css?v=polish13" />
 </head>
 <body>
+  <a href="#main-stage" id="skip-link" class="skip-link">Lewati ke konten utama</a>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <!-- Subtle static bathymetry contours (zero spotlights) + live radiating 3D globe aura canvas -->
   <svg class="ocean-backdrop" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <g fill="none" stroke="#a1a1aa" stroke-opacity="0.065" stroke-width="1">
@@ -148,7 +150,8 @@
       </nav>
 
       <!-- ==================== MAIN CONTENT STAGE ==================== -->
-      <main class="stage">
+      <main id="main-stage" class="stage" tabindex="-1">
+        <h1 id="page-h1" class="sr-only">Rupiah Performance — Peta Kendali X̄ 155 Mata Uang Global (SNSA V 2026)</h1>
         <!-- ================= VIEW 1: OVERVIEW (Fjora spatial OS layout) ================= -->
         <section id="view-overview" class="view-panel active" aria-label="Dashboard Overview">
           <div class="overview-grid">
@@ -219,10 +222,11 @@
                 </button>
                 <span id="idr-anchor-ring" class="alert-anchor-ring crit" aria-hidden="true"></span>
 
-                <!-- CAD Scale Bar + Mini Zoom Controls -->
-                <div class="scale-bar mono">
-                  <div class="scale-line"></div>
-                  <span>SDR · 155 FX</span>
+                <!-- Colorblind-safe Shape + Status Legend + Mini Zoom Controls -->
+                <div class="globe-legend mono" aria-label="Status legend">
+                  <span class="gleg-item"><i class="gleg-sym crit" aria-hidden="true"></i><span id="gleg-crit">&gt; UCL</span></span>
+                  <span class="gleg-item"><i class="gleg-sym warn" aria-hidden="true"></i><span id="gleg-warn">CL–UCL</span></span>
+                  <span class="gleg-item"><i class="gleg-sym safe" aria-hidden="true"></i><span id="gleg-safe">≤ CL</span></span>
                 </div>
                 <div class="globe-zoom-bar" aria-label="Globe zoom controls">
                   <button type="button" class="mini-ctrl-btn" id="globe-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
@@ -284,7 +288,7 @@
                 <section class="glass-card mix-card reveal-stagger reveal-delay-1" aria-label="Composition Mix">
                   <div class="card-head">
                     <div>
-                      <h3 class="card-title">SDR &amp; Control Mix</h3>
+                      <h2 class="card-title">SDR &amp; Control Mix</h2>
                       <p id="mix-sub" class="card-sub">IMF basket weights (Aug 2023)</p>
                     </div>
                     <div class="seg-switch" role="group" aria-label="Mix mode">
@@ -301,7 +305,10 @@
                 <section class="glass-card traj-card reveal-stagger reveal-delay-2" aria-label="Control Trajectory">
                   <div class="card-head">
                     <div>
-                      <h3 class="card-title">Control Trajectory</h3>
+                      <div class="card-title-row">
+                        <h2 class="card-title">Control Trajectory</h2>
+                        <span id="traj-prov-badge" class="prov-badge mono">Table 2 Exact</span>
+                      </div>
                       <p id="traj-sub" class="card-sub">Top 10 Table 2 standardized Z-scores vs UCL</p>
                     </div>
                     <div class="traj-controls">
@@ -324,7 +331,7 @@
               <section class="glass-card site-card reveal-stagger reveal-delay-1" aria-label="Study Overview">
                 <div class="card-head">
                   <div>
-                    <h3 class="card-title">Study Overview</h3>
+                    <h2 class="card-title">Study Overview</h2>
                     <p class="card-sub">Apr 2021 – Apr 2026 · 61 months</p>
                   </div>
                   <span class="status-pill crit mono" id="overview-badge">1 Breach</span>
@@ -360,7 +367,7 @@
               <section class="glass-card regime-card reveal-stagger reveal-delay-2" aria-label="Yearly Regime Scrubber">
                 <div class="regime-head">
                   <div>
-                    <h3 class="card-title">IDR Regime · 2022–2026</h3>
+                    <h2 class="card-title">IDR Regime · 2022–2026</h2>
                     <p id="regime-status-text" class="regime-status-text">2026 · Out of Control (#7 / 155)</p>
                   </div>
                   <button id="regime-play-btn" type="button" class="play-btn" title="Auto-play yearly progression" aria-label="Play yearly progression">
@@ -375,7 +382,7 @@
               <!-- Card 3: Key Paper Findings (Fjora "Recent Messages") -->
               <section class="glass-card findings-card reveal-stagger reveal-delay-3" aria-label="Key Paper Findings">
                 <div class="card-head">
-                  <h3 class="card-title">Key Paper Findings</h3>
+                  <h2 class="card-title">Key Paper Findings</h2>
                   <button type="button" id="findings-view-all" class="view-all-link">View paper</button>
                 </div>
                 <div id="findings-list" class="findings-list"></div>
@@ -537,6 +544,14 @@
               <a id="paper-journal-link" href="https://biastatistics.statistics.unpad.ac.id/?journal=biastatistics-special-issue&page=article&op=view&path%5B%5D=365" target="_blank" rel="noopener noreferrer" class="filter-chip active">Read Journal Article ↗</a>
             </div>
 
+            <div class="paper-actions-bar" role="group" aria-label="Citation and dataset export">
+              <button type="button" id="btn-copy-apa" class="filter-chip">Copy APA</button>
+              <button type="button" id="btn-copy-bibtex" class="filter-chip">Copy BibTeX</button>
+              <button type="button" id="btn-dl-csv-155" class="filter-chip">Download CSV (155 FX)</button>
+              <button type="button" id="btn-dl-csv-t1" class="filter-chip">Download CSV (Table 1)</button>
+              <span id="paper-action-feedback" class="paper-feedback mono" aria-live="polite"></span>
+            </div>
+
             <div class="paper-grid">
               <div style="display:flex; flex-direction:column; gap:12px;">
                 <div class="paper-block">
@@ -593,6 +608,6 @@
   <!-- Shared Hover Tooltip -->
   <div id="globe-tooltip" class="globe-tooltip" role="tooltip"></div>
 
-  <script type="module" src="js/app.js?v=mono12"></script>
+  <script type="module" src="js/app.js?v=polish13"></script>
 </body>
 </html>

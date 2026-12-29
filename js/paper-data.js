@@ -259,55 +259,80 @@ export const YEARLY_REGIMES = [
     idrZ: -0.78,
     idrSdrAvg: 19958,
     status: 'Resilient',
+    statusId: 'Tangguh',
     tone: 'safe',
     positionLabel: 'Below Center Line (CL)',
+    positionLabelId: 'Di bawah Garis Pusat (CL)',
     headline: 'Stable & Stronger Relative to Global Peers',
+    headlineId: 'Stabil & Lebih Kuat dibanding Mata Uang Global',
     summary:
-      'In 2022, IDR sat below the Center Line (CL), indicating lower relative depreciation against SDR than the majority of global currencies. Internal appreciation peaked on 31 August 2022 near LCL.'
+      'In 2022, IDR sat below the Center Line (CL), indicating lower relative depreciation against SDR than the majority of global currencies. Internal appreciation peaked on 31 August 2022 near LCL.',
+    summaryId:
+      'Pada 2022, IDR berada di bawah Garis Pusat (CL), menandakan depresiasi relatif terhadap SDR lebih rendah dibanding mayoritas mata uang dunia. Penguatan internal mencapai puncak pada 31 Agustus 2022 dekat LCL.'
   },
   {
     year: 2023,
     idrZ: -0.14,
     idrSdrAvg: 20288,
     status: 'Near CL',
+    statusId: 'Dekat CL',
     tone: 'warn',
     positionLabel: 'Approaching Center Line (CL)',
+    positionLabelId: 'Mendekati Garis Pusat (CL)',
     headline: 'Building Pressure, Still In Control',
+    headlineId: 'Tekanan Mulai Meningkat, Masih Terkendali',
     summary:
-      'Through 2023, IDR moved upward toward the Center Line while remaining inside statistical control limits — signaling gradual external pressure without breaching normal global variance.'
+      'Through 2023, IDR moved upward toward the Center Line while remaining inside statistical control limits — signaling gradual external pressure without breaching normal global variance.',
+    summaryId:
+      'Sepanjang 2023, IDR bergerak naik mendekati Garis Pusat namun tetap berada di dalam batas kendali statistik — menandakan tekanan eksternal bertahap tanpa melampaui varians normal global.'
   },
   {
     year: 2024,
     idrZ: 0.58,
     idrSdrAvg: 21069,
     status: 'Elevated',
+    statusId: 'Waspada',
     tone: 'warn',
     positionLabel: 'Above Center Line (CL)',
+    positionLabelId: 'Di atas Garis Pusat (CL)',
     headline: 'Crossing CL Amid Sustained Weakening',
+    headlineId: 'Melewati CL di Tengah Pelemahan Berlanjut',
     summary:
-      'In 2024, IDR crossed above the Center Line as domestic and global interest-rate pressures weighed on emerging-market currencies, pulling Rupiah dispersion away from the global mean.'
+      'In 2024, IDR crossed above the Center Line as domestic and global interest-rate pressures weighed on emerging-market currencies, pulling Rupiah dispersion away from the global mean.',
+    summaryId:
+      'Pada 2024, IDR melintasi ke atas Garis Pusat seiring tekanan suku bunga global dan domestik pada mata uang negara berkembang, menjauhkan dispersi Rupiah dari rata-rata global.'
   },
   {
     year: 2025,
     idrZ: 2.14,
     idrSdrAvg: 22275,
     status: 'Out of Control',
+    statusId: 'Di Luar Kendali',
     tone: 'crit',
     positionLabel: 'Above Upper Control Limit (UCL)',
+    positionLabelId: 'Di atas Batas Kendali Atas (UCL)',
     headline: 'Statistical Breach in Annual Cross-Section',
+    headlineId: 'Pelanggaran Statistik pada Lintas Negara Tahunan',
     summary:
-      'By 2025, the annual IDR position breached the Upper Control Limit (UCL) under L = 2, marking a statistically significant departure from the general trajectory of 155 global currencies.'
+      'By 2025, the annual IDR position breached the Upper Control Limit (UCL) under L = 2, marking a statistically significant departure from the general trajectory of 155 global currencies.',
+    summaryId:
+      'Pada 2025, posisi tahunan IDR menembus Batas Kendali Atas (UCL) pada L = 2, menandai penyimpangan signifikan secara statistik dari lintasan umum 155 mata uang global.'
   },
   {
     year: 2026,
     idrZ: 2.51927,
     idrSdrAvg: 23214,
     status: 'Out of Control',
+    statusId: 'Di Luar Kendali',
     tone: 'crit',
     positionLabel: 'Rank #7 / 155 · Above UCL',
+    positionLabelId: 'Peringkat #7 / 155 · Di atas UCL',
     headline: 'Persistent Breach · Rp 23,757.34 / SDR (Apr 2026)',
+    headlineId: 'Pelanggaran Persisten · Rp 23.757,34 / SDR (Apr 2026)',
     summary:
-      'At the final observation (30 April 2026), IDR hit Rp 23,757.34 per SDR — breaching UCL both internally (Stage 1) and globally (Z = +2.51927, Rank #7 of 155). USD/IDR subsequently reached Rp 17,800 in May 2026.'
+      'At the final observation (30 April 2026), IDR hit Rp 23,757.34 per SDR — breaching UCL both internally (Stage 1) and globally (Z = +2.51927, Rank #7 of 155). USD/IDR subsequently reached Rp 17,800 in May 2026.',
+    summaryId:
+      'Pada observasi terakhir (30 April 2026), IDR mencapai Rp 23.757,34 per SDR — menembus UCL secara internal (Tahap 1) maupun global (Z = +2,51927, Peringkat #7 dari 155). USD/IDR kemudian menyentuh Rp 17.800 pada Mei 2026.'
   }
 ];
 
@@ -681,10 +706,15 @@ export const CURRENCIES_FIG2_ORDER = [
 
 /** Classify currency Z-score relative to dynamic control limit L */
 export function classifyZ(z, L = 2) {
-  if (z > L) return { key: 'crit', label: 'Out of Control', short: '> UCL', color: '#EF4444' };
-  if (z < -L) return { key: 'strong', label: 'Strong Outlier', short: '< LCL', color: '#4ADE80' };
-  if (z > 0) return { key: 'warn', label: 'Elevated', short: 'CL–UCL', color: '#60A5FA' };
-  return { key: 'safe', label: 'Resilient', short: '≤ CL', color: '#22C55E' };
+  if (z > L) return { key: 'crit', label: 'Out of Control', labelId: 'Di Luar Kendali', short: '> UCL', shortId: '> UCL', glyph: '!', color: '#EF4444' };
+  if (z < -L) return { key: 'strong', label: 'Strong Outlier', labelId: 'Sangat Kuat', short: '< LCL', shortId: '< LCL', glyph: '★', color: '#4ADE80' };
+  if (z > 0) return { key: 'warn', label: 'Elevated', labelId: 'Waspada', short: 'CL–UCL', shortId: 'CL–UCL', glyph: '▲', color: '#60A5FA' };
+  return { key: 'safe', label: 'Resilient', labelId: 'Tangguh', short: '≤ CL', shortId: '≤ CL', glyph: '✓', color: '#22C55E' };
+}
+
+export function classifyZLocalized(z, L = 2, lang = 'id') {
+  const c = classifyZ(z, L);
+  return { ...c, text: lang === 'id' ? c.labelId : c.label };
 }
 
 /** Count currencies in each control band for a given year & L */

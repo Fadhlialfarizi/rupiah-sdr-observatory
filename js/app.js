@@ -16,14 +16,15 @@ import {
   TOP10_TABLE2,
   YEARLY_REGIMES,
   classifyZ,
+  classifyZLocalized,
   computeBandCounts,
   computeControlLimits,
   fmtIDR,
   fmtZ,
   oneSidedConfidencePct,
   twoSidedConfidencePct
-} from './paper-data.js';
-import { RupiahGlobe } from './globe.js?v=mono12';
+} from './paper-data.js?v=polish13';
+import { RupiahGlobe } from './globe.js?v=polish13';
 import {
   renderCapsuleTrajectory,
   renderConfidenceSemiGauge,
@@ -32,8 +33,8 @@ import {
   renderMiniSparkline,
   renderPopoverMiniChart,
   renderRadialMix
-} from './charts.js';
-import { applyLanguage, getSavedLanguage } from './i18n.js';
+} from './charts.js?v=polish13';
+import { applyLanguage, getSavedLanguage } from './i18n.js?v=polish13';
 
 const state = {
   view: 'overview',
@@ -54,9 +55,20 @@ const state = {
 
 let overviewGlobe = null;
 let expandedGlobe = null;
+let lastPopoverTrigger = null;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+/* ---------- Live Screen-Reader Announcer ---------- */
+function announce(text) {
+  const el = $('#sr-announcer');
+  if (!el || !text) return;
+  el.textContent = '';
+  requestAnimationFrame(() => {
+    el.textContent = text;
+  });
+}
 
 /* ---------- Tooltip (GPU translate3d, cached dimensions — zero reflow lag) ---------- */
 const tooltip = $('#globe-tooltip');
@@ -85,15 +97,19 @@ function showTooltip(html, x, y) {
 
 function handleGlobeHover(currency, x, y) {
   if (!currency) return showTooltip(null);
+  const isId = state.lang === 'id';
   const z = currency.yearly[state.year] ?? currency.z2026;
-  const cls = classifyZ(z, state.L);
+  const cls = classifyZLocalized(z, state.L, state.lang);
+  const prov = currency.paperExact && state.year === 2026
+    ? (isId ? 'Eksak Tabel 2' : 'Table 2 Exact')
+    : (isId ? 'Rekonstruksi' : 'Reconstructed');
   showTooltip(
     `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
        <strong class="mono" style="color:${cls.color}">${currency.code}</strong>
-       <span style="font-size:9.5px;color:#A1A1AA">${currency.paperExact ? 'Table 2 Exact' : 'Reconstructed'}</span>
+       <span style="font-size:9.5px;color:#A1A1AA">${prov}</span>
      </div>
      <div style="font-weight:600;margin-top:2px;">${currency.country}</div>
-     <div class="mono" style="color:#F4F4F5;margin-top:2px;">Z = ${fmtZ(z, currency.paperExact && state.year === 2026 ? 4 : 2)} · ${cls.short}</div>`,
+     <div class="mono" style="color:#F4F4F5;margin-top:2px;">Z = ${fmtZ(z, currency.paperExact && state.year === 2026 ? 4 : 2)} · ${cls.glyph} ${cls.text}</div>`,
     x,
     y
   );
@@ -137,58 +153,93 @@ function setView(viewName) {
 
 /* ---------- Popover Detail Card (Fjora "Pen 04 • Atlantic salmon" flow) ---------- */
 function updatePopover() {
+  const isId = state.lang === 'id';
   const c = CURRENCY_BY_CODE[state.selectedCode] || CURRENCY_BY_CODE.IDR;
   const z = c.yearly[state.year] ?? c.z2026;
   const idrZ = CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.51927;
-  const cls = classifyZ(z, state.L);
+  const cls = classifyZLocalized(z, state.L, state.lang);
   const delta = z - idrZ;
 
   $('#pop-badge').className = `pop-badge ${cls.key}`;
-  $('#pop-badge').textContent = cls.label;
+  $('#pop-badge').textContent = `${cls.glyph} ${cls.text}`;
   const popMini = $('#pop-mini-chart');
   if (popMini) renderPopoverMiniChart(popMini, c, state.year, state.L);
   $('#pop-title').textContent = `${c.code} · ${c.name}`;
-  $('#pop-sub').textContent = `${c.country} · ${c.region}${state.year === 2026 ? ` · Rank #${c.rank2026} / 155` : ''}`;
+  $('#pop-sub').textContent = `${c.country} · ${c.region}${state.year === 2026 ? ` · ${isId ? 'Peringkat' : 'Rank'} #${c.rank2026} / 155` : ''}`;
   $('#pop-z').textContent = `${fmtZ(z, c.paperExact && state.year === 2026 ? 3 : 2)}σ`;
   $('#pop-z').style.color = cls.color;
-  $('#pop-z-note').textContent = z > state.L ? `Above UCL (+${state.L.toFixed(1)})` : z < -state.L ? `Below LCL (−${state.L.toFixed(1)})` : `UCL +${state.L.toFixed(1)}`;
+  $('#pop-z-note').textContent =
+    z > state.L
+      ? (isId ? `Di atas UCL (+${state.L.toFixed(1)})` : `Above UCL (+${state.L.toFixed(1)})`)
+      : z < -state.L
+        ? (isId ? `Di bawah LCL (−${state.L.toFixed(1)})` : `Below LCL (−${state.L.toFixed(1)})`)
+        : `UCL +${state.L.toFixed(1)}`;
   $('#pop-year').textContent = String(state.year);
-  $('#pop-delta').textContent = c.isIDR ? 'Focal' : `${fmtZ(delta, 2)}σ`;
-  $('#pop-source').textContent = c.paperExact && state.year === 2026 ? 'Table 2' : 'Fig. 2–6';
+  $('#pop-delta').textContent = c.isIDR ? (isId ? 'Fokus' : 'Focal') : `${fmtZ(delta, 2)}σ`;
+  $('#pop-source').textContent = c.paperExact && state.year === 2026
+    ? (isId ? 'Tabel 2' : 'Table 2')
+    : (isId ? 'Gbr. 2–6' : 'Fig. 2–6');
 
   if (c.isIDR) {
     const reg = YEARLY_REGIMES.find((r) => r.year === state.year) || YEARLY_REGIMES[4];
-    $('#pop-desc').textContent =
-      z > state.L
-        ? `${reg.headline}. Widening to L = 3 shifts UCL to +3.0σ (99.7%), masking this breach.`
-        : state.L >= 3 && z > 2.0
-          ? `Masked by L = ${state.L.toFixed(1)} (UCL +${state.L.toFixed(1)}σ). At the paper's L = 2.0, IDR breaches UCL.`
-          : `${reg.headline}. Within statistical control limits for ${state.year}.`;
-    $('#pop-primary-cta').textContent = state.L >= 3 ? 'Restore Paper L = 2.0' : 'Simulate L = 3 (99.7%)';
+    const headline = isId ? reg.headlineId : reg.headline;
+    if (isId) {
+      $('#pop-desc').textContent =
+        z > state.L
+          ? `${headline}. Memperlebar L = 3 menggeser UCL ke +3,0σ (99,7%) dan menutupi pelanggaran ini.`
+          : state.L >= 3 && z > 2.0
+            ? `Tertutupi oleh L = ${state.L.toFixed(1)} (UCL +${state.L.toFixed(1)}σ). Pada L = 2,0 standar paper, IDR menembus UCL.`
+            : `${headline}. Berada di dalam batas kendali statistik untuk tahun ${state.year}.`;
+      $('#pop-primary-cta').textContent = state.L >= 3 ? 'Kembalikan L = 2,0' : 'Simulasi L = 3 (99,7%)';
+    } else {
+      $('#pop-desc').textContent =
+        z > state.L
+          ? `${headline}. Widening to L = 3 shifts UCL to +3.0σ (99.7%), masking this breach.`
+          : state.L >= 3 && z > 2.0
+            ? `Masked by L = ${state.L.toFixed(1)} (UCL +${state.L.toFixed(1)}σ). At the paper's L = 2.0, IDR breaches UCL.`
+            : `${headline}. Within statistical control limits for ${state.year}.`;
+      $('#pop-primary-cta').textContent = state.L >= 3 ? 'Restore Paper L = 2.0' : 'Simulate L = 3 (99.7%)';
+    }
   } else {
-    const compare =
-      delta > 0
-        ? `${c.code} weakened more than IDR vs SDR in ${state.year}.`
-        : `${c.code} proved more resilient than IDR vs SDR in ${state.year}.`;
-    $('#pop-desc').textContent = `${compare}${c.table2Note ? ` (${c.table2Note})` : ''}`;
-    $('#pop-primary-cta').textContent = state.L >= 3 ? 'Restore Paper L = 2.0' : 'Simulate L = 3 (99.7%)';
+    if (isId) {
+      const compare =
+        delta > 0
+          ? `${c.code} melemah lebih besar daripada IDR terhadap SDR pada ${state.year}.`
+          : `${c.code} lebih tangguh daripada IDR terhadap SDR pada ${state.year}.`;
+      $('#pop-desc').textContent = compare;
+      $('#pop-primary-cta').textContent = state.L >= 3 ? 'Kembalikan L = 2,0' : 'Simulasi L = 3 (99,7%)';
+    } else {
+      const compare =
+        delta > 0
+          ? `${c.code} weakened more than IDR vs SDR in ${state.year}.`
+          : `${c.code} proved more resilient than IDR vs SDR in ${state.year}.`;
+      $('#pop-desc').textContent = `${compare}${c.table2Note ? ` (${c.table2Note})` : ''}`;
+      $('#pop-primary-cta').textContent = state.L >= 3 ? 'Restore Paper L = 2.0' : 'Simulate L = 3 (99.7%)';
+    }
   }
+  $('#pop-secondary-cta').textContent = isId ? 'Lihat di Grafik 155 FX →' : 'Inspect in 155-FX Chart →';
 }
 
-function openPopover(code) {
+function openPopover(code, triggerEl = null) {
   if (code) state.selectedCode = code;
+  lastPopoverTrigger = triggerEl || (document.activeElement instanceof HTMLElement ? document.activeElement : $('#idr-alert-pill'));
   state.popoverOpen = true;
   updatePopover();
   $('#detail-popover').classList.add('open');
   $('#idr-alert-pill').setAttribute('aria-expanded', 'true');
-  if (state.lang === 'id') applyLanguage('id');
   syncGlobes(true);
+  requestAnimationFrame(() => $('#pop-close-btn')?.focus());
 }
 
-function closePopover() {
+function closePopover(restoreFocus = true) {
+  if (!state.popoverOpen) return;
   state.popoverOpen = false;
   $('#detail-popover').classList.remove('open');
   $('#idr-alert-pill').setAttribute('aria-expanded', 'false');
+  if (restoreFocus && lastPopoverTrigger && typeof lastPopoverTrigger.focus === 'function' && lastPopoverTrigger.isConnected) {
+    lastPopoverTrigger.focus();
+  }
+  lastPopoverTrigger = null;
 }
 
 /* ---------- Central State Sync ---------- */
@@ -198,29 +249,40 @@ function syncGlobes(fly = false) {
 }
 
 function updateTopbarAndAlerts() {
+  const isId = state.lang === 'id';
   const idrZ = CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.51927;
   const breached = idrZ > state.L;
   const maskedAtL3 = state.L >= 3 && idrZ > 2.0 && idrZ <= state.L;
 
   const topL = $('#top-l-toggle');
   topL.classList.toggle('masked', !breached);
-  $('#top-l-text').textContent = `L = ${state.L.toFixed(1)} · ${breached ? 'Breach' : maskedAtL3 ? 'Masked' : 'In Control'}`;
+  $('#top-l-text').textContent = isId
+    ? `L = ${state.L.toFixed(1)} · ${breached ? 'Melewati UCL' : maskedAtL3 ? 'Tertutupi' : 'Terkendali'}`
+    : `L = ${state.L.toFixed(1)} · ${breached ? 'Breach' : maskedAtL3 ? 'Masked' : 'In Control'}`;
 
   const pill = $('#idr-alert-pill');
   pill.classList.toggle('crit', breached);
   pill.classList.toggle('recovered', !breached);
   const anchorRing = $('#idr-anchor-ring');
   if (anchorRing) anchorRing.classList.toggle('crit', breached);
-  $('#idr-alert-text').textContent = breached
-    ? `IDR · Out of Control (> ${state.L.toFixed(1)}σ)`
-    : maskedAtL3
-      ? `IDR · Masked at L = ${state.L.toFixed(1)} (99.7%)`
-      : `IDR · In Control (${state.year})`;
+  $('#idr-alert-text').textContent = isId
+    ? breached
+      ? `IDR · Di Luar Kendali (> ${state.L.toFixed(1)}σ)`
+      : maskedAtL3
+        ? `IDR · Tertutupi pada L = ${state.L.toFixed(1)} (99,7%)`
+        : `IDR · Terkendali (${state.year})`
+    : breached
+      ? `IDR · Out of Control (> ${state.L.toFixed(1)}σ)`
+      : maskedAtL3
+        ? `IDR · Masked at L = ${state.L.toFixed(1)} (99.7%)`
+        : `IDR · In Control (${state.year})`;
   $('#idr-alert-icon').innerHTML = breached
     ? '<path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />'
     : '<path d="M20 6 9 17l-5-5" />';
 
-  $('#globe-chip-text').textContent = `155 Currencies · vs SDR · ${state.year}`;
+  $('#globe-chip-text').textContent = isId
+    ? `155 FX · 10 Eksak + 145 Rekon. · ${state.year}`
+    : `155 FX · 10 Exact + 145 Recon. · ${state.year}`;
   $('#kpi-z-year').textContent = String(state.year);
   $('#kpi-z-val').innerHTML = `${fmtZ(idrZ, 2)}<small>σ</small>`;
   $('#kpi-l-label').textContent = `L = ${state.L.toFixed(1)}`;
@@ -228,10 +290,19 @@ function updateTopbarAndAlerts() {
   const counts = computeBandCounts(state.year, state.L);
   const badge = $('#overview-badge');
   badge.className = `status-pill mono ${counts.crit > 0 ? 'crit' : 'safe'}`;
-  badge.textContent = `${counts.crit} > UCL`;
+  badge.textContent = counts.crit > 0 ? `! ${counts.crit} > UCL` : `✓ 0 > UCL`;
 
   const reg = YEARLY_REGIMES.find((r) => r.year === state.year) || YEARLY_REGIMES[4];
-  $('#regime-status-text').textContent = `${reg.year} · ${breached ? 'Out of Control' : maskedAtL3 ? 'Masked by L' : reg.status} (${reg.positionLabel.replace('Upper Control Limit (UCL)', 'UCL').replace('Center Line (CL)', 'CL')})`;
+  const regStatus = isId
+    ? (breached ? 'Di Luar Kendali' : maskedAtL3 ? 'Tertutupi oleh L' : reg.statusId)
+    : (breached ? 'Out of Control' : maskedAtL3 ? 'Masked by L' : reg.status);
+  const regPos = (isId ? reg.positionLabelId : reg.positionLabel)
+    .replace('Batas Kendali Atas (UCL)', 'UCL')
+    .replace('Garis Pusat (CL)', 'CL')
+    .replace('Upper Control Limit (UCL)', 'UCL')
+    .replace('Center Line (CL)', 'CL');
+  const regGlyph = breached ? '!' : maskedAtL3 ? '✓' : reg.tone === 'safe' ? '✓' : '▲';
+  $('#regime-status-text').textContent = `${regGlyph} ${reg.year} · ${regStatus} (${regPos})`;
   $('#regime-status-text').style.color = breached ? '#FCA5A5' : maskedAtL3 ? '#4ADE80' : '#93C5FD';
 
   updateRegimeBars();
@@ -239,6 +310,7 @@ function updateTopbarAndAlerts() {
 }
 
 function updateRegimeBars() {
+  const isId = state.lang === 'id';
   const wrap = $('#regime-bars');
   wrap.innerHTML = '';
   YEARLY_REGIMES.forEach((reg) => {
@@ -247,17 +319,20 @@ function updateRegimeBars() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `regime-seg${lit ? ' lit' : ''}${crit && lit ? ' crit' : ''}${reg.year === state.year ? ' active' : ''}`;
-    btn.title = `${reg.year}: IDR Z ${fmtZ(reg.idrZ, 2)} (${reg.positionLabel})`;
-    btn.innerHTML = `<span class="regime-pill-bar"></span><span class="regime-year mono">${reg.year}</span>`;
+    btn.setAttribute('aria-pressed', String(reg.year === state.year));
+    const pos = isId ? reg.positionLabelId : reg.positionLabel;
+    btn.title = `${reg.year}: IDR Z ${fmtZ(reg.idrZ, 2)} (${pos})`;
+    btn.setAttribute('aria-label', `${reg.year}, IDR Z ${fmtZ(reg.idrZ, 2)}, ${crit ? (isId ? 'di luar kendali' : 'out of control') : (isId ? 'terkendali' : 'in control')}`);
+    btn.innerHTML = `<span class="regime-pill-bar">${lit ? `<span class="regime-glyph" aria-hidden="true">${crit ? '!' : '✓'}</span>` : ''}</span><span class="regime-year mono">${reg.year}</span>`;
     btn.addEventListener('click', () => {
       stopPlay();
-      setYear(reg.year);
+      setYear(reg.year, true);
     });
     wrap.appendChild(btn);
   });
 }
 
-function setYear(yr) {
+function setYear(yr, userInitiated = false) {
   state.year = Number(yr);
   const s2Sel = $('#s2-year-select');
   if (s2Sel) s2Sel.value = String(state.year);
@@ -268,7 +343,14 @@ function setYear(yr) {
   if (state.view === 'global155') renderStage2View();
   if (state.view === 'yearly') renderYearlyView();
   if (state.view === 'globe') updateExpandedSidePanel();
-  if (state.lang === 'id') applyLanguage('id');
+  if (userInitiated) {
+    const idrZ = CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.52;
+    announce(
+      state.lang === 'id'
+        ? `Tahun diubah ke ${state.year}, IDR Z-score ${fmtZ(idrZ, 2)} sigma.`
+        : `Year changed to ${state.year}, IDR Z-score ${fmtZ(idrZ, 2)} sigma.`
+    );
+  }
 }
 
 function setL(val) {
@@ -285,7 +367,13 @@ function setL(val) {
   if (state.view === 'yearly') renderYearlyView();
   if (state.view === 'paper') renderPaperSimStats();
   if (state.view === 'globe') updateExpandedSidePanel();
-  if (state.lang === 'id') applyLanguage('id');
+  const idrZ = CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.52;
+  const breached = idrZ > state.L;
+  announce(
+    state.lang === 'id'
+      ? `Batas kendali L diubah ke ${state.L.toFixed(1)}. Status IDR: ${breached ? 'di luar kendali' : 'terkendali'}.`
+      : `Control limit L changed to ${state.L.toFixed(1)}. IDR status: ${breached ? 'out of control' : 'in control'}.`
+  );
 }
 
 function setLayer(layer) {
@@ -296,11 +384,11 @@ function setLayer(layer) {
   syncGlobes(false);
 }
 
-function selectCurrency(code, openPop = true) {
+function selectCurrency(code, openPop = true, triggerEl = null) {
   if (!CURRENCY_BY_CODE[code]) return;
   state.selectedCode = code;
   syncGlobes(true);
-  if (state.view === 'overview' && openPop) openPopover(code);
+  if (state.view === 'overview' && openPop) openPopover(code, triggerEl);
   if (state.view === 'globe') updateExpandedSidePanel();
   if (state.view === 'global155') renderStage2View();
   renderOverviewCharts();
@@ -308,18 +396,35 @@ function selectCurrency(code, openPop = true) {
 
 /* ---------- Overview Charts & Widgets ---------- */
 function renderOverviewCharts() {
-  renderRadialMix($('#radial-svg-wrap'), $('#radial-legend'), state.mixMode, state.year, state.L);
-  $('#mix-sub').textContent = state.mixMode === 'sdr' ? 'IMF basket weights (Aug 2023)' : `${state.year} dispersion vs L = ${state.L.toFixed(1)}`;
+  const isId = state.lang === 'id';
+  renderRadialMix($('#radial-svg-wrap'), $('#radial-legend'), state.mixMode, state.year, state.L, state.lang);
+  $('#mix-sub').textContent = state.mixMode === 'sdr'
+    ? (isId ? 'Bobot keranjang IMF (Agu 2023)' : 'IMF basket weights (Aug 2023)')
+    : (isId ? `Sebaran ${state.year} vs L = ${state.L.toFixed(1)}` : `${state.year} dispersion vs L = ${state.L.toFixed(1)}`);
 
-  const trajSubMap = {
-    top10: 'Exact Table 2 standardized Z-scores vs UCL',
-    annual: 'IDR annual Z-score progression (2022–2026)',
-    monthly12: 'Latest 12 months IDR/SDR (ends Apr 2026)'
-  };
+  const trajSubMap = isId
+    ? {
+        top10: 'Z-score terstandarisasi Tabel 2 vs UCL',
+        annual: 'Perkembangan Z-score tahunan IDR (2022–2026)',
+        monthly12: '12 bulan terakhir IDR/SDR (hingga Apr 2026)'
+      }
+    : {
+        top10: 'Exact Table 2 standardized Z-scores vs UCL',
+        annual: 'IDR annual Z-score progression (2022–2026)',
+        monthly12: 'Latest 12 months IDR/SDR (ends Apr 2026)'
+      };
   $('#traj-sub').textContent = trajSubMap[state.trajMode];
+  const provBadge = $('#traj-prov-badge');
+  if (provBadge) {
+    const isExact = state.trajMode === 'top10';
+    provBadge.textContent = isExact
+      ? (isId ? 'Eksak Tabel 2' : 'Table 2 Exact')
+      : (isId ? 'Rekon. Gbr. 1–6' : 'Fig. 1–6 Recon.');
+    provBadge.classList.toggle('is-recon', !isExact);
+  }
   renderCapsuleTrajectory($('#traj-chart-area'), state.trajMode, state, (mode, key) => {
     if (mode === 'top10') selectCurrency(key, true);
-    else if (mode === 'annual') setYear(Number(key));
+    else if (mode === 'annual') setYear(Number(key), true);
     else setView('timeline');
   });
 
@@ -345,7 +450,7 @@ function buildTop10Matrix() {
     btn.className = `pen-dot mono${d.code === 'IDR' ? ' idr' : d.z > state.L ? ' breach' : ''}`;
     btn.textContent = d.code.slice(0, 2);
     btn.title = `#${d.rank} ${d.code} (${d.country}) · Z = ${d.z.toFixed(4)}`;
-    btn.addEventListener('click', () => selectCurrency(d.code, true));
+    btn.addEventListener('click', () => selectCurrency(d.code, true, btn));
     mat.appendChild(btn);
   });
 }
@@ -378,16 +483,16 @@ function buildFindingsList() {
 function handleAtlasError() {
   const chip = $('#globe-chip-text');
   const dot = document.querySelector('.globe-status-dot');
-  if (chip) {
-    chip.textContent =
-      state.lang === 'id'
-        ? 'Peta offline · menampilkan graticule & 155 titik'
-        : 'Map atlas offline · showing graticule & 155 beacons';
-  }
+  const msg =
+    state.lang === 'id'
+      ? 'Peta offline · menampilkan graticule & 155 titik'
+      : 'Map atlas offline · showing graticule & 155 beacons';
+  if (chip) chip.textContent = msg;
   if (dot) {
     dot.style.background = '#f59e0b';
     dot.style.boxShadow = '0 0 8px rgba(245, 158, 11, 0.68)';
   }
+  announce(msg);
 }
 
 /* ---------- Expanded Globe View ---------- */
@@ -407,21 +512,30 @@ function ensureExpandedGlobe() {
 }
 
 function updateExpandedSidePanel() {
+  const isId = state.lang === 'id';
   const c = CURRENCY_BY_CODE[state.selectedCode] || CURRENCY_BY_CODE.IDR;
   const z = c.yearly[state.year] ?? c.z2026;
-  const cls = classifyZ(z, state.L);
+  const cls = classifyZLocalized(z, state.L, state.lang);
+  const prov = c.paperExact && state.year === 2026
+    ? (isId ? 'Eksak Tabel 2' : 'Exact Table 2 value')
+    : (isId ? 'Rekonstruksi Gbr. 2–6' : 'Reconstructed from Figs. 2–6');
   $('#exp-sel-title').textContent = `${c.code} · ${c.name}`;
-  $('#exp-sel-sub').textContent = `${c.country} · ${c.region}${c.paperExact ? ' · Exact Table 2 value' : ' · Reconstructed from Figs. 2–6'}`;
+  $('#exp-sel-sub').textContent = `${c.country} · ${c.region} · ${prov}`;
   $('#exp-sel-z').textContent = `${fmtZ(z, c.paperExact && state.year === 2026 ? 4 : 2)}σ`;
   $('#exp-sel-z').style.color = cls.color;
-  $('#exp-sel-status').textContent = cls.label;
+  $('#exp-sel-status').textContent = `${cls.glyph} ${cls.text}`;
   $('#exp-sel-desc').textContent = c.isIDR
-    ? `At 30 April 2026, IDR hit Rp 23,757.34/SDR (Z = +2.51927, Rank #7 of 155). Under L = ${state.L.toFixed(1)}, IDR is ${z > state.L ? 'Out of Control (> UCL)' : 'within the widened limit'}.`
-    : `${c.name} (${c.country}) sits at ${fmtZ(z, 2)}σ relative to the global cross-sectional mean in ${state.year} (${fmtZ(z - (CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.52), 2)}σ vs IDR).`;
+    ? (isId
+        ? `Pada 30 April 2026, IDR mencapai Rp 23.757,34/SDR (Z = +2,51927, Peringkat #7 dari 155). Pada L = ${state.L.toFixed(1)}, IDR berstatus ${z > state.L ? 'Di Luar Kendali (> UCL)' : 'di dalam batas kendali yang diperlebar'}.`
+        : `At 30 April 2026, IDR hit Rp 23,757.34/SDR (Z = +2.51927, Rank #7 of 155). Under L = ${state.L.toFixed(1)}, IDR is ${z > state.L ? 'Out of Control (> UCL)' : 'within the widened limit'}.`)
+    : (isId
+        ? `${c.name} (${c.country}) berada pada ${fmtZ(z, 2)}σ relatif terhadap rata-rata lintas negara tahun ${state.year} (${fmtZ(z - (CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.52), 2)}σ dibanding IDR).`
+        : `${c.name} (${c.country}) sits at ${fmtZ(z, 2)}σ relative to the global cross-sectional mean in ${state.year} (${fmtZ(z - (CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.52), 2)}σ vs IDR).`);
 }
 
 /* ---------- Stage 1 View ---------- */
 function renderStage1View() {
+  const isId = state.lang === 'id';
   const box = $('#stage1-chart-box');
   const lim = renderFullStage1Chart(box, state.L, (pt, limits, x, y) => {
     if (!pt) return showTooltip(null);
@@ -436,7 +550,13 @@ function renderStage1View() {
   });
 
   const nBreach = IDR_MONTHLY_SERIES.filter((d) => d.idr > lim.ucl).length;
-  $('#stage1-stats').innerHTML = `
+  $('#stage1-stats').innerHTML = isId
+    ? `
+    <div class="stat-box"><span>Garis Pusat (CL)</span><strong class="mono">${fmtIDR(lim.cl, 0)}</strong><small>rata-rata 61 bulan</small></div>
+    <div class="stat-box"><span>UCL (L = ${state.L.toFixed(1)})</span><strong class="mono" style="color:${state.L >= 3 ? '#4ADE80' : '#FCA5A5'}">${fmtIDR(lim.ucl, 0)}</strong><small>CL + ${state.L.toFixed(1)} × SD</small></div>
+    <div class="stat-box"><span>LCL (L = ${state.L.toFixed(1)})</span><strong class="mono" style="color:#4ADE80">${fmtIDR(lim.lcl, 0)}</strong><small>Terendah Agu 2022: Rp 19.240</small></div>
+    <div class="stat-box"><span>Pelanggaran &gt; UCL</span><strong class="mono">${nBreach}</strong><small>${nBreach > 0 ? 'Apr 2026 (Rp 23.757)' : 'Tertutupi oleh lebar L'}</small></div>`
+    : `
     <div class="stat-box"><span>Center Line (CL)</span><strong class="mono">${fmtIDR(lim.cl, 0)}</strong><small>61-month mean</small></div>
     <div class="stat-box"><span>UCL (L = ${state.L.toFixed(1)})</span><strong class="mono" style="color:${state.L >= 3 ? '#4ADE80' : '#FCA5A5'}">${fmtIDR(lim.ucl, 0)}</strong><small>CL + ${state.L.toFixed(1)} × SD</small></div>
     <div class="stat-box"><span>LCL (L = ${state.L.toFixed(1)})</span><strong class="mono" style="color:#4ADE80">${fmtIDR(lim.lcl, 0)}</strong><small>Aug 2022 trough: Rp 19,240</small></div>
@@ -444,18 +564,22 @@ function renderStage1View() {
 
   $('#table1-body').innerHTML = TABLE1_EXACT.map((r) => {
     const over = r.idr > lim.ucl;
+    const statusText = over
+      ? (isId ? '! > Melewati UCL' : '! > UCL Breach')
+      : (isId ? '✓ Terkendali' : '✓ In Control');
     return `<tr>
       <td class="mono">${r.date}</td>
       <td class="mono">$${r.usd.toFixed(2)}</td>
       <td class="mono">€${r.eur.toFixed(2)}</td>
       <td class="mono"><strong>${fmtIDR(r.idr, 2)}</strong></td>
-      <td><span class="status-pill ${over ? 'crit' : 'safe'}">${over ? '> UCL Breach' : 'In Control'}</span></td>
+      <td><span class="status-pill ${over ? 'crit' : 'safe'}">${statusText}</span></td>
     </tr>`;
   }).join('');
 }
 
 /* ---------- Stage 2 View ---------- */
 function renderStage2View() {
+  const isId = state.lang === 'id';
   const box = $('#stage2-chart-box');
   renderFullStage2Chart(
     box,
@@ -464,11 +588,14 @@ function renderStage2View() {
     state.selectedCode,
     (c, z, x, y) => {
       if (!c) return showTooltip(null);
-      const cls = classifyZ(z, state.L);
+      const cls = classifyZLocalized(z, state.L, state.lang);
+      const prov = c.paperExact && state.year === 2026
+        ? (isId ? 'Eksak Tabel 2' : 'Exact Table 2')
+        : (isId ? 'Rekonstruksi' : 'Reconstructed');
       showTooltip(
         `<strong class="mono" style="color:${cls.color}">${c.code} · ${c.country}</strong>
-         <div class="mono" style="margin-top:2px;">Z = ${fmtZ(z, c.paperExact && state.year === 2026 ? 4 : 2)} · ${cls.label}</div>
-         <div style="font-size:9.5px;color:#A1A1AA;margin-top:2px;">${c.paperExact && state.year === 2026 ? 'Exact Table 2' : 'Reconstructed'}</div>`,
+         <div class="mono" style="margin-top:2px;">Z = ${fmtZ(z, c.paperExact && state.year === 2026 ? 4 : 2)} · ${cls.glyph} ${cls.text}</div>
+         <div style="font-size:9.5px;color:#A1A1AA;margin-top:2px;">${prov}</div>`,
         x,
         y
       );
@@ -498,58 +625,72 @@ function renderStage2View() {
   $('#table155-body').innerHTML = rows
     .map((c) => {
       const z = c.yearly[state.year] ?? c.z2026;
-      const cls = classifyZ(z, state.L);
+      const cls = classifyZLocalized(z, state.L, state.lang);
       const rank = state.year === 2026 && c.table2Rank ? c.table2Rank : rankMap[c.code];
-      return `<tr class="${c.isIDR ? 'is-idr' : ''}" data-row-code="${c.code}">
+      const prov = c.paperExact && state.year === 2026
+        ? (isId ? 'Eksak Tabel 2' : 'Table 2 Exact')
+        : (isId ? 'Rekon. Gbr. 2–6' : 'Fig. 2–6 Recon.');
+      return `<tr class="${c.isIDR ? 'is-idr' : ''}" data-row-code="${c.code}" tabindex="0" role="button" aria-label="${c.code} ${c.country}, Z ${fmtZ(z, 2)}, ${cls.text}">
         <td class="mono">#${rank}</td>
         <td class="mono"><strong>${c.code}</strong></td>
         <td>${c.country}</td>
         <td style="color:var(--ink-muted)">${c.region}</td>
         <td class="mono" style="color:${cls.color}"><strong>${fmtZ(z, c.paperExact && state.year === 2026 ? 5 : 3)}</strong></td>
-        <td><span class="status-pill ${cls.key}">${cls.label}</span></td>
-        <td style="font-size:10.5px;color:var(--ink-dim)">${c.paperExact && state.year === 2026 ? 'Table 2 Exact' : 'Fig. 2–6 Recon.'}</td>
+        <td><span class="status-pill ${cls.key}">${cls.glyph} ${cls.text}</span></td>
+        <td style="font-size:11px;color:var(--ink-dim)">${prov}</td>
       </tr>`;
     })
     .join('');
 
+  const activateRow = (tr) => {
+    const code = tr.dataset.rowCode;
+    state.selectedCode = code;
+    setView('overview');
+    setTimeout(() => openPopover(code, $('#idr-alert-pill')), 80);
+  };
   $$('#table155-body tr').forEach((tr) => {
-    tr.addEventListener('click', () => {
-      state.selectedCode = tr.dataset.rowCode;
-      setView('overview');
-      setTimeout(() => openPopover(tr.dataset.rowCode), 80);
+    tr.addEventListener('click', () => activateRow(tr));
+    tr.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activateRow(tr);
+      }
     });
   });
 }
 
 /* ---------- Yearly 2022–2026 View ---------- */
 function renderYearlyView() {
+  const isId = state.lang === 'id';
   const wrap = $('#yearly-cards');
   wrap.innerHTML = YEARLY_REGIMES.map((r) => {
     const over = r.idrZ > state.L;
-    return `<button type="button" class="year-card${r.year === state.year ? ' active' : ''}" data-yr="${r.year}">
+    const statusLabel = over ? '! > UCL' : (isId ? r.statusId : r.status);
+    const posLabel = isId ? r.positionLabelId : r.positionLabel;
+    return `<button type="button" class="year-card${r.year === state.year ? ' active' : ''}" data-yr="${r.year}" aria-pressed="${r.year === state.year}">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong class="mono" style="font-size:15px;">${r.year}</strong>
-        <span class="status-pill ${over ? 'crit' : r.tone}">${over ? '> UCL' : r.status}</span>
+        <span class="status-pill ${over ? 'crit' : r.tone}">${statusLabel}</span>
       </div>
       <div class="mono" style="font-size:19px;font-weight:800;color:${over ? '#FCA5A5' : '#93C5FD'}">${fmtZ(r.idrZ, 2)}σ</div>
-      <div style="font-size:10.5px;color:var(--ink-muted);">${r.positionLabel}</div>
+      <div style="font-size:11px;color:var(--ink-muted);">${posLabel}</div>
     </button>`;
   }).join('');
 
   $$('#yearly-cards .year-card').forEach((btn) => {
     btn.addEventListener('click', () => {
       stopPlay();
-      setYear(Number(btn.dataset.yr));
+      setYear(Number(btn.dataset.yr), true);
     });
   });
 
   const reg = YEARLY_REGIMES.find((r) => r.year === state.year) || YEARLY_REGIMES[4];
   $('#yearly-detail-card').innerHTML = `
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
-      <h3>${reg.year} — ${reg.headline}</h3>
-      <span class="mono" style="font-size:11px;color:var(--ink-muted);">Avg IDR/SDR ≈ ${fmtIDR(reg.idrSdrAvg, 0)}</span>
+      <h3>${reg.year} — ${isId ? reg.headlineId : reg.headline}</h3>
+      <span class="mono" style="font-size:11px;color:var(--ink-muted);">${isId ? 'Rata-rata IDR/SDR' : 'Avg IDR/SDR'} ≈ ${fmtIDR(reg.idrSdrAvg, 0)}</span>
     </div>
-    <p>${reg.summary}</p>`;
+    <p>${isId ? reg.summaryId : reg.summary}</p>`;
 
   renderFullStage2Chart(
     $('#yearly-chart-box'),
@@ -566,13 +707,20 @@ function renderYearlyView() {
 
 /* ---------- Paper & Method View ---------- */
 function renderPaperSimStats() {
+  const isId = state.lang === 'id';
   const counts = computeBandCounts(2026, state.L);
   const idrBreach = CURRENCY_BY_CODE.IDR.z2026 > state.L;
-  $('#sim-stats').innerHTML = `
+  $('#sim-stats').innerHTML = isId
+    ? `
+    <div class="stat-box"><span>Faktor L</span><strong class="mono">${state.L.toFixed(1)}</strong><small>Paper menggunakan 2,0</small></div>
+    <div class="stat-box"><span>Selang Kepercayaan (2 Sisi)</span><strong class="mono">${twoSidedConfidencePct(state.L).toFixed(1)}%</strong><small>1 sisi: ${oneSidedConfidencePct(state.L).toFixed(1)}%</small></div>
+    <div class="stat-box"><span>FX &gt; UCL (2026)</span><strong class="mono">${counts.crit}</strong><small>dari 155 mata uang</small></div>
+    <div class="stat-box"><span>Status IDR</span><strong style="color:${idrBreach ? '#FCA5A5' : '#4ADE80'}">${idrBreach ? '! Terdeteksi' : '✓ Tertutupi'}</strong><small>Z = +2,52σ</small></div>`
+    : `
     <div class="stat-box"><span>L Factor</span><strong class="mono">${state.L.toFixed(1)}</strong><small>Paper uses 2.0</small></div>
     <div class="stat-box"><span>Two-Sided CI</span><strong class="mono">${twoSidedConfidencePct(state.L).toFixed(1)}%</strong><small>1-sided: ${oneSidedConfidencePct(state.L).toFixed(1)}%</small></div>
     <div class="stat-box"><span>FX &gt; UCL (2026)</span><strong class="mono">${counts.crit}</strong><small>out of 155 currencies</small></div>
-    <div class="stat-box"><span>IDR Status</span><strong style="color:${idrBreach ? '#FCA5A5' : '#4ADE80'}">${idrBreach ? 'Flagged' : 'Masked'}</strong><small>Z = +2.52σ</small></div>`;
+    <div class="stat-box"><span>IDR Status</span><strong style="color:${idrBreach ? '#FCA5A5' : '#4ADE80'}">${idrBreach ? '! Flagged' : '✓ Masked'}</strong><small>Z = +2.52σ</small></div>`;
 }
 
 function renderPaperView() {
@@ -645,7 +793,7 @@ function initSearch() {
         const code = btn.dataset.pickCode;
         input.value = '';
         box.classList.remove('open');
-        selectCurrency(code, true);
+        selectCurrency(code, true, input);
       });
     });
   };
@@ -675,7 +823,7 @@ function stopPlay() {
   }
   $('#regime-play-icon').innerHTML = '<path d="M8 5.5v13l10-6.5L8 5.5Z" />';
   const yp = $('#yearly-play-btn');
-  if (yp) yp.textContent = '▶ Play Progression';
+  if (yp) yp.textContent = state.lang === 'id' ? '▶ Putar Progres' : '▶ Play Progression';
 }
 
 function togglePlay() {
@@ -683,14 +831,125 @@ function togglePlay() {
   state.playing = true;
   $('#regime-play-icon').innerHTML = '<rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/>';
   const yp = $('#yearly-play-btn');
-  if (yp) yp.textContent = '⏸ Pause';
+  if (yp) yp.textContent = state.lang === 'id' ? '⏸ Jeda' : '⏸ Pause';
 
   const years = [2022, 2023, 2024, 2025, 2026];
   let idx = years.indexOf(state.year);
   state.playTimer = setInterval(() => {
     idx = (idx + 1) % years.length;
-    setYear(years[idx]);
+    setYear(years[idx], false);
   }, 1500);
+}
+
+/* ---------- Paper Citation Copy & CSV Export (P2) ---------- */
+let feedbackTimer = null;
+function setPaperFeedback(msg) {
+  const el = $('#paper-action-feedback');
+  if (el) {
+    el.textContent = msg;
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => { el.textContent = ''; }, 2600);
+  }
+  announce(msg);
+}
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {}
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+function downloadCsv(filename, rows) {
+  const escape = (v) => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = '\uFEFF' + rows.map((r) => r.map(escape).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function initPaperActions() {
+  const apa = 'Hidayat, Y., Fadani, R. I., Pradana, G. A., Immanuel, F. C., Alfarizi, M. F., Fitria, G., Doelah, N. J., Haq, A. S., Anwar, N. T. A., Nailah, S. Q., Amalia, N., Salwadifina, F., Mauludina, N. S., Manggala, M. F. A., Ghazy, B. S., Pratiwi, R. D., & Sejati, K. P. S. (2026). Analisis Performa Rupiah Terhadap Mata Uang Global Menggunakan X̄ Control Chart. BIAStatistics Special Issue (SNSA V 2026), 6(2), 63–70. https://biastatistics.statistics.unpad.ac.id/?journal=biastatistics-special-issue&page=article&op=view&path%5B%5D=365';
+  const bibtex = `@article{hidayat2026rupiah,
+  title   = {Analisis Performa Rupiah Terhadap Mata Uang Global Menggunakan X-Bar Control Chart},
+  author  = {Hidayat, Yuyun and Fadani, Rayyan Ilyas and Pradana, Gregorius Adiyatma and Immanuel, Febrianggi Caesar and Alfarizi, Muhamad Fadhli and Fitria, Gisyaila and Doelah, Naura Jasmine and Haq, Arini Sabila and Anwar, Nur Tiara Azizah and Nailah, Siti Qanita and Amalia, Navira and Salwadifina, Fathia and Mauludina, Nurul Syfa and Manggala, Mutiara Faza Artha and Ghazy, Bilbina Sya'bania and Pratiwi, Rovita Dwi and Sejati, Kevin Pranandika Saputra},
+  journal = {BIAStatistics Special Issue (SNSA V 2026)},
+  volume  = {6},
+  number  = {2},
+  pages   = {63--70},
+  year    = {2026},
+  issn    = {2087-2590},
+  url     = {https://biastatistics.statistics.unpad.ac.id/?journal=biastatistics-special-issue&page=article&op=view&path%5B%5D=365}
+}`;
+
+  $('#btn-copy-apa')?.addEventListener('click', async () => {
+    const ok = await copyText(apa);
+    setPaperFeedback(
+      ok
+        ? (state.lang === 'id' ? '✓ Sitasi APA disalin' : '✓ APA citation copied')
+        : (state.lang === 'id' ? 'Gagal menyalin sitasi' : 'Could not copy citation')
+    );
+  });
+
+  $('#btn-copy-bibtex')?.addEventListener('click', async () => {
+    const ok = await copyText(bibtex);
+    setPaperFeedback(
+      ok
+        ? (state.lang === 'id' ? '✓ BibTeX disalin' : '✓ BibTeX copied')
+        : (state.lang === 'id' ? 'Gagal menyalin BibTeX' : 'Could not copy BibTeX')
+    );
+  });
+
+  $('#btn-dl-csv-155')?.addEventListener('click', () => {
+    const header = ['rank_2026', 'code', 'name', 'country', 'region', 'z_2022', 'z_2023', 'z_2024', 'z_2025', 'z_2026', 'status_L2', 'provenance'];
+    const sorted = [...CURRENCIES_155].sort((a, b) => a.rank2026 - b.rank2026);
+    const data = sorted.map((c) => [
+      c.rank2026,
+      c.code,
+      c.name,
+      c.country,
+      c.region,
+      c.yearly[2022],
+      c.yearly[2023],
+      c.yearly[2024],
+      c.yearly[2025],
+      c.z2026,
+      classifyZ(c.z2026, 2).label,
+      c.paperExact ? 'Table 2 Exact' : 'Reconstructed Fig. 2-6'
+    ]);
+    downloadCsv('rupiah-sdr-155-currencies.csv', [header, ...data]);
+    setPaperFeedback(state.lang === 'id' ? '✓ CSV 155 FX diunduh' : '✓ 155-FX CSV downloaded');
+  });
+
+  $('#btn-dl-csv-t1')?.addEventListener('click', () => {
+    const header = ['date', 'usd_per_sdr', 'eur_per_sdr', 'idr_per_sdr', 'provenance'];
+    const data = TABLE1_EXACT.map((r) => [r.date, r.usd, r.eur, r.idr, 'Table 1 Exact']);
+    downloadCsv('rupiah-sdr-table1-exact.csv', [header, ...data]);
+    setPaperFeedback(state.lang === 'id' ? '✓ CSV Tabel 1 diunduh' : '✓ Table 1 CSV downloaded');
+  });
 }
 
 /* ---------- Bootstrap ---------- */
@@ -722,7 +981,7 @@ function init() {
 
   // Callout pills & quick focus chips
   $$('[data-focus-code]').forEach((btn) => {
-    btn.addEventListener('click', () => selectCurrency(btn.dataset.focusCode, true));
+    btn.addEventListener('click', () => selectCurrency(btn.dataset.focusCode, true, btn));
   });
 
   // Globe layer pills
@@ -740,11 +999,12 @@ function init() {
   });
 
   // Alert pill & Popover
-  $('#idr-alert-pill').addEventListener('click', () => {
-    if (state.popoverOpen && state.selectedCode === 'IDR') closePopover();
-    else openPopover('IDR');
+  const alertPill = $('#idr-alert-pill');
+  alertPill.addEventListener('click', () => {
+    if (state.popoverOpen && state.selectedCode === 'IDR') closePopover(true);
+    else openPopover('IDR', alertPill);
   });
-  $('#pop-close-btn').addEventListener('click', closePopover);
+  $('#pop-close-btn').addEventListener('click', () => closePopover(true));
   $('#pop-primary-cta').addEventListener('click', () => setL(state.L >= 3 ? 2.0 : 3.0));
   $('#pop-secondary-cta').addEventListener('click', () => {
     closePopover();
@@ -809,6 +1069,7 @@ function init() {
   });
 
   initSearch();
+  initPaperActions();
   buildTop10Matrix();
   buildFindingsList();
   updateTopbarAndAlerts();
@@ -823,11 +1084,13 @@ function init() {
       updateTopbarAndAlerts();
       renderOverviewCharts();
       if (state.popoverOpen) updatePopover();
+      if (state.view === 'globe') updateExpandedSidePanel();
       if (state.view === 'timeline') renderStage1View();
       if (state.view === 'global155') renderStage2View();
       if (state.view === 'yearly') renderYearlyView();
       if (state.view === 'paper') renderPaperView();
       syncLang();
+      announce(state.lang === 'id' ? 'Bahasa diubah ke Bahasa Indonesia.' : 'Language switched to English.');
     });
   });
   syncLang();

@@ -17,7 +17,7 @@ import {
   fmtIDR,
   fmtZ,
   twoSidedConfidencePct
-} from './paper-data.js';
+} from './paper-data.js?v=polish13';
 
 function el(tag, attrs = {}, text = null) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -34,127 +34,101 @@ function el(tag, attrs = {}, text = null) {
 }
 
 /**
- * 1. Concentric Radial Arc Gauge (Fjora "Stock Mix" twin)
+ * 1. Accurate Horizontal Composition Bars + 100% Stacked Strip
+ * Replaces the old 4-arc concentric gauge (which dropped GBP 7.4% and distorted arc radii).
  */
-export function renderRadialMix(svgContainer, legendContainer, mode = 'sdr', year = 2026, L = 2) {
+export function renderRadialMix(svgContainer, legendContainer, mode = 'sdr', year = 2026, L = 2, lang = 'id') {
+  const isId = lang === 'id';
   let items = [];
-  let centerBig = '';
-  let centerSmall = '';
 
   if (mode === 'sdr') {
-    centerBig = '100%';
-    centerSmall = 'SDR BASKET';
     items = SDR_BASKET.map((b) => ({
+      key: b.code,
       label: `${b.code} · ${b.name}`,
       short: b.code,
+      glyph: '',
       pct: b.weight,
-      color: b.color
+      valueText: `${b.weight.toFixed(1)}%`,
+      color: b.color,
+      crit: false
     }));
   } else {
     const counts = computeBandCounts(year, L);
-    centerBig = String(counts.total);
-    centerSmall = `${year} FX`;
+    const lFmt = L.toFixed(1);
     items = [
-      { label: 'Resilient (≤ CL)', pct: (counts.safe / counts.total) * 100, count: counts.safe, color: '#22C55E' },
-      { label: 'Elevated (CL–UCL)', pct: (counts.warn / counts.total) * 100, count: counts.warn, color: '#60A5FA' },
-      { label: `Out of Control (> ${L}σ)`, pct: (counts.crit / counts.total) * 100, count: counts.crit, color: '#EF4444' },
-      { label: `Strong Outlier (< −${L}σ)`, pct: (counts.strong / counts.total) * 100, count: counts.strong, color: '#4ADE80' }
-    ].filter((x) => x.count > 0 || x.label.startsWith('Out'));
+      {
+        key: 'safe',
+        label: isId ? 'Tangguh (≤ CL)' : 'Resilient (≤ CL)',
+        short: isId ? 'Tangguh' : 'Resilient',
+        glyph: '✓',
+        pct: (counts.safe / counts.total) * 100,
+        count: counts.safe,
+        valueText: `${counts.safe} · ${((counts.safe / counts.total) * 100).toFixed(0)}%`,
+        color: '#22C55E',
+        crit: false
+      },
+      {
+        key: 'warn',
+        label: isId ? 'Waspada (CL–UCL)' : 'Elevated (CL–UCL)',
+        short: isId ? 'Waspada' : 'Elevated',
+        glyph: '▲',
+        pct: (counts.warn / counts.total) * 100,
+        count: counts.warn,
+        valueText: `${counts.warn} · ${((counts.warn / counts.total) * 100).toFixed(0)}%`,
+        color: '#60A5FA',
+        crit: false
+      },
+      {
+        key: 'crit',
+        label: isId ? `Di Luar Kendali (> ${lFmt}σ)` : `Out of Control (> ${lFmt}σ)`,
+        short: isId ? `> UCL (${lFmt}σ)` : `> UCL (${lFmt}σ)`,
+        glyph: '!',
+        pct: (counts.crit / counts.total) * 100,
+        count: counts.crit,
+        valueText: `${counts.crit} · ${((counts.crit / counts.total) * 100).toFixed(1)}%`,
+        color: '#EF4444',
+        crit: true
+      },
+      {
+        key: 'strong',
+        label: isId ? `Sangat Kuat (< −${lFmt}σ)` : `Strong Outlier (< −${lFmt}σ)`,
+        short: isId ? `< LCL (−${lFmt}σ)` : `< LCL (−${lFmt}σ)`,
+        glyph: '★',
+        pct: (counts.strong / counts.total) * 100,
+        count: counts.strong,
+        valueText: `${counts.strong} · ${((counts.strong / counts.total) * 100).toFixed(1)}%`,
+        color: '#4ADE80',
+        crit: false
+      }
+    ].filter((x) => x.count > 0 || x.key === 'crit');
   }
 
-  const size = 144;
-  const cx = size / 2;
-  const cy = size / 2;
-  const svg = el('svg', { viewBox: `0 0 ${size} ${size}`, width: '100%', height: '100%' });
-
-  // Outer faint radar ring
-  svg.appendChild(
-    el('circle', {
-      cx,
-      cy,
-      r: 65,
-      fill: 'none',
-      stroke: 'rgba(255, 255, 255, 0.1)',
-      'stroke-width': 1
+  // 100% proportional stacked composition strip (renders ALL 5 SDR currencies or all active bands)
+  const stackedAria = mode === 'sdr'
+    ? (isId ? 'Proporsi 100% keranjang IMF SDR (5 mata uang)' : '100% IMF SDR basket proportion (5 currencies)')
+    : (isId ? `Distribusi kendali 155 mata uang tahun ${year}` : `Control distribution of 155 currencies in ${year}`);
+  svgContainer.innerHTML = `<div class="mix-stacked-bar" role="img" aria-label="${stackedAria}">${items
+    .map((it) => {
+      const wPct = Math.max(0, it.pct);
+      if (wPct <= 0) return '';
+      return `<span class="mix-seg${it.crit ? ' bar-crit' : ''}" style="width:${wPct.toFixed(2)}%;background-color:${it.color};" title="${it.label}: ${it.valueText}"></span>`;
     })
-  );
+    .join('')}</div>`;
 
-  // Draw up to 4 concentric arcs cleanly spaced with generous center room
-  const ringItems = items.slice(0, 4);
-  const startR = 60;
-  const stepR = 7.4;
-  ringItems.forEach((it, idx) => {
-    const r = startR - idx * stepR;
-    const circ = 2 * Math.PI * r;
-    const trackLen = circ * 0.78;
-    const valLen = Math.max(4, (Math.min(100, it.pct) / 100) * trackLen);
-
-    // Background track
-    svg.appendChild(
-      el('circle', {
-        cx,
-        cy,
-        r,
-        fill: 'none',
-        stroke: 'rgba(255, 255, 255, 0.08)',
-        'stroke-width': 5.2,
-        'stroke-linecap': 'round',
-        'stroke-dasharray': `${trackLen} ${circ}`,
-        transform: `rotate(130 ${cx} ${cy})`
-      })
-    );
-
-    // Active luminous arc
-    const arc = el('circle', {
-      cx,
-      cy,
-      r,
-      fill: 'none',
-      stroke: it.color,
-      'stroke-width': 5.2,
-      'stroke-linecap': 'round',
-      'stroke-dasharray': `${valLen} ${circ}`,
-      transform: `rotate(130 ${cx} ${cy})`,
-      style: 'transition: stroke-dasharray 0.4s cubic-bezier(0.22,1,0.36,1);'
-    });
-    svg.appendChild(arc);
-  });
-
-  svg.appendChild(
-    el('text', {
-      x: cx,
-      y: cy - 2,
-      'text-anchor': 'middle',
-      fill: '#F4F4F5',
-      'font-size': 18,
-      'font-weight': 800,
-      'font-family': 'Inter, sans-serif'
-    }, centerBig)
-  );
-  svg.appendChild(
-    el('text', {
-      x: cx,
-      y: cy + 12,
-      'text-anchor': 'middle',
-      fill: '#A1A1AA',
-      'font-size': 8.5,
-      'font-weight': 700,
-      'letter-spacing': '0.07em'
-    }, centerSmall)
-  );
-
-  svgContainer.innerHTML = '';
-  svgContainer.appendChild(svg);
-
+  // Zero-based individual horizontal bars (accurate length comparison for every item incl. GBP 7.4%)
   legendContainer.innerHTML = items
     .map(
       (it) => `
-      <div class="radial-leg-row">
-        <div class="radial-leg-label">
-          <i style="background:${it.color}; box-shadow:0 0 6px ${it.color}"></i>
-          <span title="${it.label}">${mode === 'sdr' ? it.short : it.label.replace(/\s*\(.*\)/, '')}</span>
+      <div class="mix-bar-row" data-mix-code="${it.key}">
+        <div class="mix-bar-label" title="${it.label}">
+          <span class="mix-dot${it.crit ? ' is-crit' : ''}" style="background:${it.color};" aria-hidden="true"></span>
+          ${it.glyph ? `<span class="mix-glyph${it.crit ? ' is-crit' : ''}" aria-hidden="true">${it.glyph}</span>` : ''}
+          <span class="mix-name">${it.short}</span>
         </div>
-        <span class="radial-leg-val tabular">${mode === 'sdr' ? `${it.pct.toFixed(1)}%` : `${it.count}`}</span>
+        <div class="mix-bar-track" aria-hidden="true">
+          <span class="mix-bar-fill${it.crit ? ' bar-crit' : ''}" style="width:${Math.max(it.pct > 0 ? 2 : 0, Math.min(100, it.pct)).toFixed(2)}%;background-color:${it.color};"></span>
+        </div>
+        <span class="mix-bar-val tabular">${it.valueText}</span>
       </div>`
     )
     .join('');

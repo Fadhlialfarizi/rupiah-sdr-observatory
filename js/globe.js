@@ -17,7 +17,7 @@ import {
   TOP10_TABLE2,
   classifyZ,
   fmtZ
-} from './paper-data.js';
+} from './paper-data.js?v=polish13';
 
 const TOPO_URL = 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js';
 const ATLAS_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json';
@@ -671,6 +671,7 @@ export class RupiahGlobe {
         z,
         color: cls.color,
         isIDR: c.isIDR,
+        isBreach: z > L,
         isCritIDR: c.isIDR && z > L,
         isSel,
         isFocal,
@@ -1192,10 +1193,11 @@ export class RupiahGlobe {
       }
     }
 
-    // 7. Batched 155 Currency beacon nodes (4 color passes for non-focal + individual focal nodes)
+    // 7. Batched 155 Currency beacon nodes (circles for in-control, diamonds for > UCL breaches)
     this.screenNodes.length = 0;
     const { layer } = this.state;
     const dotBuckets = new Map();
+    const breachBuckets = new Map();
     const focalQueue = [];
 
     for (let i = 0; i < this._nodeCache.length; i++) {
@@ -1212,13 +1214,14 @@ export class RupiahGlobe {
       if (n.isFocal || isHov) {
         focalQueue.push([n, sx, sy, depth, isHov]);
       } else {
-        let arr = dotBuckets.get(n.color);
-        if (!arr) { arr = []; dotBuckets.set(n.color, arr); }
+        const targetMap = n.isBreach ? breachBuckets : dotBuckets;
+        let arr = targetMap.get(n.color);
+        if (!arr) { arr = []; targetMap.set(n.color, arr); }
         arr.push(sx, sy);
       }
     }
 
-    // Single batched fill per color for all ~135 background currency dots
+    // Single batched fill per color for background in-control dots (circles)
     ctx.globalAlpha = layer === 'top10' || layer === 'sdr' ? 0.22 : 0.72;
     for (const [color, pts] of dotBuckets) {
       ctx.fillStyle = color;
@@ -1232,7 +1235,24 @@ export class RupiahGlobe {
       ctx.fill();
     }
 
-    // Draw only focal / IDR / selected / hovered nodes with halos & pre-measured labels
+    // Colorblind-safe batched rotated diamonds for non-focal > UCL breach dots
+    for (const [color, pts] of breachBuckets) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const dr = 2.6;
+      for (let j = 0; j < pts.length; j += 2) {
+        const px = pts[j];
+        const py = pts[j + 1];
+        ctx.moveTo(px, py - dr);
+        ctx.lineTo(px + dr, py);
+        ctx.lineTo(px, py + dr);
+        ctx.lineTo(px - dr, py);
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+
+    // Draw only focal / IDR / selected / hovered nodes with halos, shapes & rim-safe clamped labels
     ctx.font = '700 9.5px "JetBrains Mono", monospace';
     for (let i = 0; i < focalQueue.length; i++) {
       const [n, sx, sy, depth, isHov] = focalQueue[i];
@@ -1256,7 +1276,17 @@ export class RupiahGlobe {
       ctx.globalAlpha = alpha;
       ctx.fillStyle = n.isIDR ? (n.isCritIDR ? '#ef4444' : '#4ade80') : n.isSel ? '#ffffff' : n.color;
       ctx.beginPath();
-      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      if (n.isBreach) {
+        // Crisp rotated diamond for > UCL breaches (non-color cue matching legend)
+        const dr = r * 1.18;
+        ctx.moveTo(sx, sy - dr);
+        ctx.lineTo(sx + dr, sy);
+        ctx.lineTo(sx, sy + dr);
+        ctx.lineTo(sx - dr, sy);
+        ctx.closePath();
+      } else {
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      }
       ctx.fill();
 
       ctx.strokeStyle = 'rgba(255,255,255,0.92)';
@@ -1265,11 +1295,25 @@ export class RupiahGlobe {
 
       if (n.showLabelBase || isHov || (n.showLayerLabel && depth > 0.22)) {
         const tw = n.tagW || ctx.measureText(n.tag).width;
-        const lx = sx + r + 5;
-        const ly = sy + 3;
+        const boxW = tw + 8;
+        const dy = sy - cy;
+        const chordHalf = Math.max(0, Math.sqrt(Math.max(0, baseR * baseR - dy * dy)) - 8);
+        const rightLimit = cx + chordHalf;
+        const leftLimit = cx - chordHalf;
+
+        let lx = sx + r + 6;
+        if (lx + boxW > rightLimit) {
+          lx = sx - r - 6 - tw;
+        }
+        lx = Math.max(leftLimit + 4, Math.min(rightLimit - tw - 4, lx));
+        const ly = Math.max(cy - baseR + 15, Math.min(cy + baseR - 6, sy + 3));
+
         ctx.globalAlpha = 0.96;
-        ctx.fillStyle = 'rgba(12, 13, 16, 0.88)';
-        ctx.fillRect(lx - 3, ly - 10, tw + 6, 13);
+        ctx.fillStyle = 'rgba(12, 13, 16, 0.92)';
+        ctx.fillRect(lx - 4, ly - 10, boxW, 13.5);
+        ctx.strokeStyle = n.isCritIDR ? 'rgba(239, 68, 68, 0.5)' : 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(lx - 4, ly - 10, boxW, 13.5);
         ctx.fillStyle = n.isCritIDR ? '#fca5a5' : '#f4f4f5';
         ctx.fillText(n.tag, lx, ly);
       }
