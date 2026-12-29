@@ -23,7 +23,7 @@ import {
   oneSidedConfidencePct,
   twoSidedConfidencePct
 } from './paper-data.js';
-import { RupiahGlobe } from './globe.js?v=perf9';
+import { RupiahGlobe } from './globe.js?v=craft10';
 import {
   renderCapsuleTrajectory,
   renderConfidenceSemiGauge,
@@ -375,6 +375,21 @@ function buildFindingsList() {
   });
 }
 
+function handleAtlasError() {
+  const chip = $('#globe-chip-text');
+  const dot = document.querySelector('.globe-status-dot');
+  if (chip) {
+    chip.textContent =
+      state.lang === 'id'
+        ? 'Peta offline · menampilkan graticule & 155 titik'
+        : 'Map atlas offline · showing graticule & 155 beacons';
+  }
+  if (dot) {
+    dot.style.background = '#f5b971';
+    dot.style.boxShadow = '0 0 8px rgba(245, 185, 113, 0.72)';
+  }
+}
+
 /* ---------- Expanded Globe View ---------- */
 function ensureExpandedGlobe() {
   if (expandedGlobe) return;
@@ -386,7 +401,8 @@ function ensureExpandedGlobe() {
     L: state.L,
     selectedCode: state.selectedCode,
     onSelectCurrency: (code) => selectCurrency(code, false),
-    onHoverCurrency: handleGlobeHover
+    onHoverCurrency: handleGlobeHover,
+    onAtlasError: handleAtlasError
   });
 }
 
@@ -595,7 +611,15 @@ function initSearch() {
     ).slice(0, 14);
 
     if (!matches.length) {
-      box.innerHTML = '<div style="padding:10px;font-size:11.5px;color:var(--ink-dim);text-align:center;">No matching currency in 155-FX dataset.</div>';
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding:12px 10px;font-size:12px;color:var(--ink-muted);text-align:center;line-height:1.45;';
+      const qRaw = input.value.trim();
+      empty.textContent =
+        state.lang === 'id'
+          ? `Tidak ditemukan "${qRaw}" dalam 155 mata uang — coba kode ISO seperti IDR, USD, atau PHP.`
+          : `No match for "${qRaw}" in the 155-currency dataset — try an ISO code like IDR, USD, or PHP.`;
+      box.innerHTML = '';
+      box.appendChild(empty);
     } else {
       box.innerHTML = matches
         .map((c) => {
@@ -680,7 +704,8 @@ function init() {
     L: state.L,
     selectedCode: state.selectedCode,
     onSelectCurrency: (code) => selectCurrency(code, true),
-    onHoverCurrency: handleGlobeHover
+    onHoverCurrency: handleGlobeHover,
+    onAtlasError: handleAtlasError
   });
 
   // Left-rail navigation

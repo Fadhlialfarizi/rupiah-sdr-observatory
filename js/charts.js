@@ -24,6 +24,11 @@ function el(tag, attrs = {}, text = null) {
   for (const [k, v] of Object.entries(attrs)) {
     node.setAttribute(k, String(v));
   }
+  if (tag === 'text') {
+    const existingStyle = node.getAttribute('style') || '';
+    const numStyle = 'font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: "tnum" 1, "zero" 1;';
+    node.setAttribute('style', existingStyle ? `${existingStyle} ${numStyle}` : numStyle);
+  }
   if (text !== null) node.textContent = text;
   return node;
 }
@@ -120,7 +125,7 @@ export function renderRadialMix(svgContainer, legendContainer, mode = 'sdr', yea
       x: cx,
       y: cy - 2,
       'text-anchor': 'middle',
-      fill: '#F4FBFF',
+      fill: '#F2F8FC',
       'font-size': 18,
       'font-weight': 800,
       'font-family': 'Inter, sans-serif'
@@ -131,8 +136,8 @@ export function renderRadialMix(svgContainer, legendContainer, mode = 'sdr', yea
       x: cx,
       y: cy + 12,
       'text-anchor': 'middle',
-      fill: '#93B0C2',
-      'font-size': 7.4,
+      fill: '#A8C2D2',
+      'font-size': 8.5,
       'font-weight': 700,
       'letter-spacing': '0.07em'
     }, centerSmall)
@@ -258,8 +263,9 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         x: padL - 6,
         y: ty + 3,
         'text-anchor': 'end',
-        fill: '#6E8BA0',
-        'font-size': 8.5,
+        fill: '#89A8BA',
+        'font-size': 9.5,
+        'font-weight': 600,
         'font-family': 'JetBrains Mono, monospace'
       }, mode === 'monthly12' ? `${(tv / 1000).toFixed(0)}k` : `${tv}`)
     );
@@ -285,7 +291,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         y: uclY - 4,
         'text-anchor': 'end',
         fill: state.L >= 3 ? '#5EEAD4' : '#FF9F94',
-        'font-size': 8.5,
+        'font-size': 9.5,
         'font-weight': 700,
         'font-family': 'JetBrains Mono, monospace'
       }, `UCL ${mode === 'monthly12' ? Math.round(uclVal).toLocaleString() : `(+${state.L.toFixed(1)}σ)`}`)
@@ -332,9 +338,9 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
       x: cx,
       y: h - 5,
       'text-anchor': 'middle',
-      fill: b.active ? '#F4FBFF' : '#7C97AA',
-      'font-size': 8.8,
-      'font-weight': b.active ? 700 : 500,
+      fill: b.active ? '#F2F8FC' : '#A8C2D2',
+      'font-size': 9.5,
+      'font-weight': b.active ? 700 : 600,
       'font-family': 'JetBrains Mono, monospace',
       style: 'cursor:pointer;'
     }, b.label);
@@ -366,7 +372,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         y: activeTipInfo.y + 11.5,
         'text-anchor': 'middle',
         fill: '#031521',
-        'font-size': 8.8,
+        'font-size': 9.5,
         'font-weight': 800,
         'font-family': 'JetBrains Mono, monospace'
       }, activeTipInfo.text)
@@ -459,7 +465,7 @@ export function renderConfidenceSemiGauge(container, L = 2) {
       'stroke-width': 8.5,
       'stroke-linecap': 'round',
       'stroke-dasharray': `${valLen} ${semi}`,
-      style: 'transition: stroke-dasharray 0.4s cubic-bezier(0.22,1,0.36,1);'
+      style: 'transition: stroke-dasharray 0.28s ease-out;'
     })
   );
   svg.appendChild(
@@ -467,7 +473,7 @@ export function renderConfidenceSemiGauge(container, L = 2) {
       x: cx,
       y: cy - 8,
       'text-anchor': 'middle',
-      fill: '#F4FBFF',
+      fill: '#F2F8FC',
       'font-size': 17,
       'font-weight': 800,
       'font-family': 'Inter, sans-serif'
@@ -478,9 +484,9 @@ export function renderConfidenceSemiGauge(container, L = 2) {
       x: cx,
       y: cy + 6,
       'text-anchor': 'middle',
-      fill: '#93B0C2',
-      'font-size': 8.5,
-      'font-weight': 700,
+      fill: '#A8C2D2',
+      'font-size': 9.5,
+      'font-weight': 600,
       'font-family': 'JetBrains Mono, monospace'
     }, `L = ${L.toFixed(1)}`)
   );
@@ -529,7 +535,7 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
     const yy = yMap(v);
     svg.appendChild(el('line', { x1: padL, x2: padL + plotW, y1: yy, y2: yy, stroke: 'rgba(255,255,255,0.055)' }));
     svg.appendChild(
-      el('text', { x: padL - 8, y: yy + 3.5, 'text-anchor': 'end', fill: '#7C97AA', 'font-size': 10, 'font-family': 'JetBrains Mono, monospace' }, `Rp ${(v / 1000).toFixed(0)}k`)
+      el('text', { x: padL - 8, y: yy + 3.5, 'text-anchor': 'end', fill: '#89A8BA', 'font-size': 10, 'font-weight': 600, 'font-family': 'JetBrains Mono, monospace' }, `Rp ${(v / 1000).toFixed(0)}k`)
     );
   }
 
@@ -543,10 +549,10 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
     const yy = yMap(ln.val);
     svg.appendChild(el('line', { x1: padL, x2: padL + plotW, y1: yy, y2: yy, stroke: ln.color, 'stroke-width': 1.4, 'stroke-dasharray': ln.dash, opacity: 0.9 }));
     svg.appendChild(
-      el('text', { x: padL + plotW + 6, y: yy + 3.5, fill: ln.color, 'font-size': 9.2, 'font-weight': 700, 'font-family': 'JetBrains Mono, monospace' }, ln.label.split(' ')[1])
+      el('text', { x: padL + plotW + 6, y: yy + 3.5, fill: ln.color, 'font-size': 10, 'font-weight': 700, 'font-family': 'JetBrains Mono, monospace' }, ln.label.split(' ')[1])
     );
     svg.appendChild(
-      el('text', { x: padL + 6, y: yy - 5, fill: ln.color, 'font-size': 9, 'font-weight': 700, 'font-family': 'JetBrains Mono, monospace' }, ln.label.split(' ')[0])
+      el('text', { x: padL + 6, y: yy - 5, fill: ln.color, 'font-size': 9.5, 'font-weight': 700, 'font-family': 'JetBrains Mono, monospace' }, ln.label.split(' ')[0])
     );
   });
 
@@ -562,8 +568,9 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
           x: xMap(i),
           y: h - 10,
           'text-anchor': i === data.length - 1 ? 'end' : 'middle',
-          fill: '#89A4B7',
-          'font-size': 9.2,
+          fill: '#89A8BA',
+          'font-size': 9.5,
+          'font-weight': 600,
           'font-family': 'JetBrains Mono, monospace'
         }, d.label)
       );
@@ -658,7 +665,7 @@ export function renderFullStage2Chart(container, year = 2026, L = 2, selectedCod
     const yy = yMap(z);
     svg.appendChild(el('line', { x1: padL, x2: padL + plotW, y1: yy, y2: yy, stroke: 'rgba(255,255,255,0.05)' }));
     svg.appendChild(
-      el('text', { x: padL - 8, y: yy + 3.5, 'text-anchor': 'end', fill: '#7C97AA', 'font-size': 9.5, 'font-family': 'JetBrains Mono, monospace' }, fmtZ(z, 0))
+      el('text', { x: padL - 8, y: yy + 3.5, 'text-anchor': 'end', fill: '#89A8BA', 'font-size': 10, 'font-weight': 600, 'font-family': 'JetBrains Mono, monospace' }, fmtZ(z, 0))
     );
   }
 
@@ -692,9 +699,9 @@ export function renderFullStage2Chart(container, year = 2026, L = 2, selectedCod
           x: xMap(i),
           y: h - 10,
           'text-anchor': 'middle',
-          fill: c.isIDR ? '#FF9F94' : '#7C97AA',
-          'font-size': c.isIDR ? 9.5 : 8.2,
-          'font-weight': c.isIDR ? 800 : 500,
+          fill: c.isIDR ? '#FF9F94' : '#89A8BA',
+          'font-size': c.isIDR ? 10 : 9,
+          'font-weight': c.isIDR ? 800 : 600,
           'font-family': 'JetBrains Mono, monospace'
         }, c.code)
       );
@@ -792,7 +799,7 @@ export function renderPopoverMiniChart(container, currency, activeYear = 2026, L
     if (isAct || i === years.length - 1) {
       svg.appendChild(el('circle', { cx: px, cy: py, r: isAct ? 4.2 : 2.6, fill: values[i] > L ? '#FF7466' : '#9BEEFF', stroke: '#04131E', 'stroke-width': 1.2 }));
     }
-    svg.appendChild(el('text', { x: px, y: h - 5, 'text-anchor': 'middle', fill: isAct ? '#E6F9FF' : '#6E8BA0', 'font-size': 7.8, 'font-weight': isAct ? 700 : 500, 'font-family': 'JetBrains Mono, monospace' }, String(yr).slice(2)));
+    svg.appendChild(el('text', { x: px, y: h - 5, 'text-anchor': 'middle', fill: isAct ? '#F2F8FC' : '#89A8BA', 'font-size': 9, 'font-weight': isAct ? 700 : 600, 'font-family': 'JetBrains Mono, monospace' }, String(yr).slice(2)));
   });
 
   container.innerHTML = '';

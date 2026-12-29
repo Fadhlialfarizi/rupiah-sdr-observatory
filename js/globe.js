@@ -320,6 +320,7 @@ export class RupiahGlobe {
 
     this.onSelect = opts.onSelectCurrency || (() => {});
     this.onHover = opts.onHoverCurrency || (() => {});
+    this.onAtlasError = opts.onAtlasError || (() => {});
 
     this.state = {
       layer: opts.layer || 'zscore',
@@ -371,11 +372,14 @@ export class RupiahGlobe {
     this.resize();
 
     loadWorldFeatures().then((feats) => {
-      if (!this.destroyed && feats) {
+      if (this.destroyed) return;
+      if (feats) {
         this.features = feats;
         this._rebuildFillBuckets();
         this.renderFrame();
         this._renderAura(0);
+      } else {
+        this.onAtlasError();
       }
     });
 
