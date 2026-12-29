@@ -23,7 +23,7 @@ import {
   oneSidedConfidencePct,
   twoSidedConfidencePct
 } from './paper-data.js';
-import { RupiahGlobe } from './globe.js?v=craft11';
+import { RupiahGlobe } from './globe.js?v=mono12';
 import {
   renderCapsuleTrajectory,
   renderConfidenceSemiGauge,
@@ -90,10 +90,10 @@ function handleGlobeHover(currency, x, y) {
   showTooltip(
     `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
        <strong class="mono" style="color:${cls.color}">${currency.code}</strong>
-       <span style="font-size:9.5px;color:#93B0C2">${currency.paperExact ? 'Table 2 Exact' : 'Reconstructed'}</span>
+       <span style="font-size:9.5px;color:#A1A1AA">${currency.paperExact ? 'Table 2 Exact' : 'Reconstructed'}</span>
      </div>
      <div style="font-weight:600;margin-top:2px;">${currency.country}</div>
-     <div class="mono" style="color:#E6F9FF;margin-top:2px;">Z = ${fmtZ(z, currency.paperExact && state.year === 2026 ? 4 : 2)} · ${cls.short}</div>`,
+     <div class="mono" style="color:#F4F4F5;margin-top:2px;">Z = ${fmtZ(z, currency.paperExact && state.year === 2026 ? 4 : 2)} · ${cls.short}</div>`,
     x,
     y
   );
@@ -232,7 +232,7 @@ function updateTopbarAndAlerts() {
 
   const reg = YEARLY_REGIMES.find((r) => r.year === state.year) || YEARLY_REGIMES[4];
   $('#regime-status-text').textContent = `${reg.year} · ${breached ? 'Out of Control' : maskedAtL3 ? 'Masked by L' : reg.status} (${reg.positionLabel.replace('Upper Control Limit (UCL)', 'UCL').replace('Center Line (CL)', 'CL')})`;
-  $('#regime-status-text').style.color = breached ? '#FF9F94' : maskedAtL3 ? '#5EEAD4' : '#9BEEFF';
+  $('#regime-status-text').style.color = breached ? '#FCA5A5' : maskedAtL3 ? '#4ADE80' : '#93C5FD';
 
   updateRegimeBars();
   if (state.popoverOpen) updatePopover();
@@ -326,12 +326,12 @@ function renderOverviewCharts() {
   renderMiniSparkline(
     $('#spark-idr'),
     IDR_MONTHLY_SERIES.slice(-18).map((d) => d.idr),
-    '#6BE0FF'
+    '#60A5FA'
   );
   renderMiniSparkline(
     $('#spark-z'),
     YEARLY_REGIMES.map((y) => y.idrZ),
-    (CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.52) > state.L ? '#FF7466' : '#5EEAD4'
+    (CURRENCY_BY_CODE.IDR.yearly[state.year] ?? 2.52) > state.L ? '#EF4444' : '#4ADE80'
   );
   renderConfidenceSemiGauge($('#conf-gauge'), state.L);
 }
@@ -385,8 +385,8 @@ function handleAtlasError() {
         : 'Map atlas offline · showing graticule & 155 beacons';
   }
   if (dot) {
-    dot.style.background = '#f5b971';
-    dot.style.boxShadow = '0 0 8px rgba(245, 185, 113, 0.72)';
+    dot.style.background = '#f59e0b';
+    dot.style.boxShadow = '0 0 8px rgba(245, 158, 11, 0.68)';
   }
 }
 
@@ -427,9 +427,9 @@ function renderStage1View() {
     if (!pt) return showTooltip(null);
     const over = pt.idr > limits.ucl;
     showTooltip(
-      `<strong class="mono" style="color:${over ? '#FF9F94' : '#9BEEFF'}">${pt.date}</strong>
+      `<strong class="mono" style="color:${over ? '#FCA5A5' : '#93C5FD'}">${pt.date}</strong>
        <div class="mono" style="margin-top:2px;">${fmtIDR(pt.idr, pt.exact ? 2 : 0)} / SDR</div>
-       <div style="font-size:9.5px;color:#93B0C2;margin-top:2px;">${pt.note}</div>`,
+       <div style="font-size:9.5px;color:#A1A1AA;margin-top:2px;">${pt.note}</div>`,
       x,
       y
     );
@@ -438,8 +438,8 @@ function renderStage1View() {
   const nBreach = IDR_MONTHLY_SERIES.filter((d) => d.idr > lim.ucl).length;
   $('#stage1-stats').innerHTML = `
     <div class="stat-box"><span>Center Line (CL)</span><strong class="mono">${fmtIDR(lim.cl, 0)}</strong><small>61-month mean</small></div>
-    <div class="stat-box"><span>UCL (L = ${state.L.toFixed(1)})</span><strong class="mono" style="color:${state.L >= 3 ? '#5EEAD4' : '#FF9F94'}">${fmtIDR(lim.ucl, 0)}</strong><small>CL + ${state.L.toFixed(1)} × SD</small></div>
-    <div class="stat-box"><span>LCL (L = ${state.L.toFixed(1)})</span><strong class="mono" style="color:#5EEAD4">${fmtIDR(lim.lcl, 0)}</strong><small>Aug 2022 trough: Rp 19,240</small></div>
+    <div class="stat-box"><span>UCL (L = ${state.L.toFixed(1)})</span><strong class="mono" style="color:${state.L >= 3 ? '#4ADE80' : '#FCA5A5'}">${fmtIDR(lim.ucl, 0)}</strong><small>CL + ${state.L.toFixed(1)} × SD</small></div>
+    <div class="stat-box"><span>LCL (L = ${state.L.toFixed(1)})</span><strong class="mono" style="color:#4ADE80">${fmtIDR(lim.lcl, 0)}</strong><small>Aug 2022 trough: Rp 19,240</small></div>
     <div class="stat-box"><span>Breaches &gt; UCL</span><strong class="mono">${nBreach}</strong><small>${nBreach > 0 ? 'Apr 2026 (Rp 23,757)' : 'Masked by L width'}</small></div>`;
 
   $('#table1-body').innerHTML = TABLE1_EXACT.map((r) => {
@@ -468,7 +468,7 @@ function renderStage2View() {
       showTooltip(
         `<strong class="mono" style="color:${cls.color}">${c.code} · ${c.country}</strong>
          <div class="mono" style="margin-top:2px;">Z = ${fmtZ(z, c.paperExact && state.year === 2026 ? 4 : 2)} · ${cls.label}</div>
-         <div style="font-size:9.5px;color:#93B0C2;margin-top:2px;">${c.paperExact && state.year === 2026 ? 'Exact Table 2' : 'Reconstructed'}</div>`,
+         <div style="font-size:9.5px;color:#A1A1AA;margin-top:2px;">${c.paperExact && state.year === 2026 ? 'Exact Table 2' : 'Reconstructed'}</div>`,
         x,
         y
       );
@@ -531,7 +531,7 @@ function renderYearlyView() {
         <strong class="mono" style="font-size:15px;">${r.year}</strong>
         <span class="status-pill ${over ? 'crit' : r.tone}">${over ? '> UCL' : r.status}</span>
       </div>
-      <div class="mono" style="font-size:19px;font-weight:800;color:${over ? '#FF9F94' : '#9BEEFF'}">${fmtZ(r.idrZ, 2)}σ</div>
+      <div class="mono" style="font-size:19px;font-weight:800;color:${over ? '#FCA5A5' : '#93C5FD'}">${fmtZ(r.idrZ, 2)}σ</div>
       <div style="font-size:10.5px;color:var(--ink-muted);">${r.positionLabel}</div>
     </button>`;
   }).join('');
@@ -572,7 +572,7 @@ function renderPaperSimStats() {
     <div class="stat-box"><span>L Factor</span><strong class="mono">${state.L.toFixed(1)}</strong><small>Paper uses 2.0</small></div>
     <div class="stat-box"><span>Two-Sided CI</span><strong class="mono">${twoSidedConfidencePct(state.L).toFixed(1)}%</strong><small>1-sided: ${oneSidedConfidencePct(state.L).toFixed(1)}%</small></div>
     <div class="stat-box"><span>FX &gt; UCL (2026)</span><strong class="mono">${counts.crit}</strong><small>out of 155 currencies</small></div>
-    <div class="stat-box"><span>IDR Status</span><strong style="color:${idrBreach ? '#FF9F94' : '#5EEAD4'}">${idrBreach ? 'Flagged' : 'Masked'}</strong><small>Z = +2.52σ</small></div>`;
+    <div class="stat-box"><span>IDR Status</span><strong style="color:${idrBreach ? '#FCA5A5' : '#4ADE80'}">${idrBreach ? 'Flagged' : 'Masked'}</strong><small>Z = +2.52σ</small></div>`;
 }
 
 function renderPaperView() {

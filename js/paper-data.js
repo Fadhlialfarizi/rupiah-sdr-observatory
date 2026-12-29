@@ -77,11 +77,11 @@ export const PAPER_META = {
 
 /** IMF Special Drawing Rights (SDR) Basket Weights (per August 2023, paper Sec. 2.2) */
 export const SDR_BASKET = [
-  { code: 'USD', name: 'US Dollar', weight: 43.38, color: '#6BE0FF' },
-  { code: 'EUR', name: 'Euro', weight: 29.31, color: '#5EEAD4' },
-  { code: 'CNY', name: 'Chinese Yuan', weight: 12.28, color: '#38BDF8' },
-  { code: 'JPY', name: 'Japanese Yen', weight: 7.59, color: '#A5F3FC' },
-  { code: 'GBP', name: 'British Pound', weight: 7.44, color: '#818CF8' }
+  { code: 'USD', name: 'US Dollar', weight: 43.38, color: '#3B82F6' },
+  { code: 'EUR', name: 'Euro', weight: 29.31, color: '#22C55E' },
+  { code: 'CNY', name: 'Chinese Yuan', weight: 12.28, color: '#D4D4D8' },
+  { code: 'JPY', name: 'Japanese Yen', weight: 7.59, color: '#A1A1AA' },
+  { code: 'GBP', name: 'British Pound', weight: 7.44, color: '#71717A' }
 ];
 
 /** Exact rows published in Table 1 ("Nilai Tukar Mata Uang terhadap SDR") */
@@ -681,10 +681,10 @@ export const CURRENCIES_FIG2_ORDER = [
 
 /** Classify currency Z-score relative to dynamic control limit L */
 export function classifyZ(z, L = 2) {
-  if (z > L) return { key: 'crit', label: 'Out of Control', short: '> UCL', color: '#FF7466' };
-  if (z < -L) return { key: 'strong', label: 'Strong Outlier', short: '< LCL', color: '#38BDF8' };
-  if (z > 0) return { key: 'warn', label: 'Elevated', short: 'CL–UCL', color: '#6BE0FF' };
-  return { key: 'safe', label: 'Resilient', short: '≤ CL', color: '#5EEAD4' };
+  if (z > L) return { key: 'crit', label: 'Out of Control', short: '> UCL', color: '#EF4444' };
+  if (z < -L) return { key: 'strong', label: 'Strong Outlier', short: '< LCL', color: '#4ADE80' };
+  if (z > 0) return { key: 'warn', label: 'Elevated', short: 'CL–UCL', color: '#60A5FA' };
+  return { key: 'safe', label: 'Resilient', short: '≤ CL', color: '#22C55E' };
 }
 
 /** Count currencies in each control band for a given year & L */

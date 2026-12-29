@@ -160,9 +160,9 @@ function makeOrbSprite(innerHex, midRgba) {
   return c;
 }
 
-const ORB_CYAN = makeOrbSprite('#E6FBFF', 'rgba(107, 224, 255, 0.62)');
-const ORB_GOLD = makeOrbSprite('#FFF3D1', 'rgba(234, 182, 102, 0.58)');
-const ORB_CORAL = makeOrbSprite('#FFE1DC', 'rgba(255, 116, 102, 0.56)');
+const ORB_CYAN = makeOrbSprite('#F4F4F5', 'rgba(212, 212, 216, 0.60)');
+const ORB_GOLD = makeOrbSprite('#DBEAFE', 'rgba(96, 165, 250, 0.56)');
+const ORB_CORAL = makeOrbSprite('#FEE2E2', 'rgba(239, 68, 68, 0.62)');
 const ORBS = [ORB_CYAN, ORB_GOLD, ORB_CORAL];
 
 /** Sharper pinpoint sprites for radiating 3D globe aura particles */
@@ -183,9 +183,9 @@ function makeAuraSprite(coreHex, midRgba) {
 }
 
 const AURA_ORBS = [
-  makeAuraSprite('#F0FDFF', 'rgba(110, 228, 255, 0.82)'),
-  makeAuraSprite('#FFF7DD', 'rgba(238, 190, 112, 0.78)'),
-  makeAuraSprite('#FFE4DF', 'rgba(255, 122, 108, 0.78)')
+  makeAuraSprite('#F4F4F5', 'rgba(212, 212, 216, 0.72)'),
+  makeAuraSprite('#DBEAFE', 'rgba(96, 165, 250, 0.68)'),
+  makeAuraSprite('#FEE2E2', 'rgba(239, 68, 68, 0.74)')
 ];
 
 const IS_EMBEDDED = (() => {
@@ -414,15 +414,15 @@ export class RupiahGlobe {
       for (let r = 0; r < f.rings.length; r++) target.push(f.rings[r]);
     }
     this.fillBuckets = [
-      ['rgba(12, 52, 76, 0.34)', buckets.dim],
-      ['rgba(94, 234, 212, 0.32)', buckets.safe],
-      ['rgba(56, 189, 248, 0.42)', buckets.warn],
-      ['rgba(129, 140, 248, 0.42)', buckets.strong],
-      ['rgba(255, 116, 102, 0.56)', buckets.crit],
-      ['rgba(107, 224, 255, 0.68)', buckets.sdr],
-      ['rgba(175, 242, 255, 0.72)', buckets.sel],
-      ['rgba(107, 224, 255, 0.85)', buckets.idrOk],
-      ['rgba(255, 124, 108, 0.90)', buckets.idrCrit]
+      ['rgba(63, 63, 70, 0.42)', buckets.dim],
+      ['rgba(34, 197, 94, 0.34)', buckets.safe],
+      ['rgba(59, 130, 246, 0.42)', buckets.warn],
+      ['rgba(74, 222, 128, 0.44)', buckets.strong],
+      ['rgba(239, 68, 68, 0.56)', buckets.crit],
+      ['rgba(59, 130, 246, 0.66)', buckets.sdr],
+      ['rgba(244, 244, 245, 0.76)', buckets.sel],
+      ['rgba(34, 197, 94, 0.82)', buckets.idrOk],
+      ['rgba(239, 68, 68, 0.88)', buckets.idrCrit]
     ].filter(([, list]) => list.length > 0);
   }
 
@@ -440,7 +440,7 @@ export class RupiahGlobe {
     const octx = this._oceanCache.getContext('2d');
     octx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     // Opaque deep-ocean base matching alpha:false canvas
-    octx.fillStyle = '#031524';
+    octx.fillStyle = '#0b0c0f';
     octx.fillRect(0, 0, w, h);
     octx.beginPath();
     octx.arc(cx, cy, baseR, 0, Math.PI * 2);
@@ -451,16 +451,16 @@ export class RupiahGlobe {
       cx - baseR * 0.22, cy - baseR * 0.24, baseR * 0.05,
       cx, cy, baseR * 1.06
     );
-    grad.addColorStop(0, '#44cdf0');
-    grad.addColorStop(0.24, '#1b8db8');
-    grad.addColorStop(0.58, '#0b4a6e');
-    grad.addColorStop(0.88, '#042338');
-    grad.addColorStop(1, '#021220');
+    grad.addColorStop(0, '#3a3d46');
+    grad.addColorStop(0.24, '#272930');
+    grad.addColorStop(0.58, '#17181d');
+    grad.addColorStop(0.88, '#0e0f13');
+    grad.addColorStop(1, '#08090b');
     octx.fillStyle = grad;
     octx.fillRect(0, 0, w, h);
 
     // Subtle concentric depth rings
-    octx.strokeStyle = 'rgba(195, 246, 255, 0.11)';
+    octx.strokeStyle = 'rgba(244, 244, 245, 0.08)';
     octx.lineWidth = 1;
     for (let f = 0.24; f <= 0.88; f += 0.16) {
       octx.beginPath();
@@ -483,8 +483,8 @@ export class RupiahGlobe {
     );
     rim.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
     rim.addColorStop(0.68, 'rgba(0, 0, 0, 0)');
-    rim.addColorStop(0.92, 'rgba(145, 238, 255, 0.34)');
-    rim.addColorStop(1, 'rgba(255, 248, 224, 0.68)');
+    rim.addColorStop(0.92, 'rgba(228, 228, 231, 0.24)');
+    rim.addColorStop(1, 'rgba(255, 255, 255, 0.44)');
     rctx.fillStyle = rim;
     rctx.fillRect(0, 0, w, h);
   }
@@ -968,7 +968,7 @@ export class RupiahGlobe {
     ctx.clip();
 
     // 2. Graticule (1 batched stroke)
-    ctx.strokeStyle = 'rgba(182, 240, 255, 0.11)';
+    ctx.strokeStyle = 'rgba(228, 228, 231, 0.08)';
     ctx.lineWidth = 0.6;
     ctx.beginPath();
     for (let g = 0; g < GRATICULE_LINES.length; g++) {
@@ -1111,7 +1111,7 @@ export class RupiahGlobe {
 
       if (sl > 0) {
         const st = this._strokeSegs;
-        ctx.strokeStyle = 'rgba(208, 246, 255, 0.22)';
+        ctx.strokeStyle = 'rgba(228, 228, 231, 0.24)';
         ctx.lineWidth = 0.55;
         ctx.beginPath();
         for (let i = 0; i < sl; i += 4) {
@@ -1175,7 +1175,7 @@ export class RupiahGlobe {
           if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
         } else started = false;
       }
-      ctx.strokeStyle = isAct ? 'rgba(255,255,255,0.95)' : isCrit ? 'rgba(255,140,122,0.68)' : 'rgba(148,238,255,0.52)';
+      ctx.strokeStyle = isAct ? 'rgba(255,255,255,0.95)' : isCrit ? 'rgba(248,113,113,0.72)' : 'rgba(96,165,250,0.58)';
       ctx.lineWidth = isAct ? 2.0 : 1.15;
       ctx.stroke();
 
@@ -1247,14 +1247,14 @@ export class RupiahGlobe {
         ctx.beginPath();
         ctx.arc(sx, sy, r + pulse * 15, 0, Math.PI * 2);
         ctx.strokeStyle = n.isCritIDR
-          ? `rgba(255,116,102,${(1 - pulse) * 0.82})`
-          : `rgba(155,238,255,${(1 - pulse) * 0.78})`;
+          ? `rgba(239,68,68,${(1 - pulse) * 0.82})`
+          : `rgba(96,165,250,${(1 - pulse) * 0.78})`;
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
 
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = n.isIDR ? (n.isCritIDR ? '#ff7466' : '#6be0ff') : n.isSel ? '#ffffff' : n.color;
+      ctx.fillStyle = n.isIDR ? (n.isCritIDR ? '#ef4444' : '#4ade80') : n.isSel ? '#ffffff' : n.color;
       ctx.beginPath();
       ctx.arc(sx, sy, r, 0, Math.PI * 2);
       ctx.fill();
@@ -1268,9 +1268,9 @@ export class RupiahGlobe {
         const lx = sx + r + 5;
         const ly = sy + 3;
         ctx.globalAlpha = 0.96;
-        ctx.fillStyle = 'rgba(3, 16, 26, 0.84)';
+        ctx.fillStyle = 'rgba(12, 13, 16, 0.88)';
         ctx.fillRect(lx - 3, ly - 10, tw + 6, 13);
-        ctx.fillStyle = n.isCritIDR ? '#ffb3aa' : '#e6f9ff';
+        ctx.fillStyle = n.isCritIDR ? '#fca5a5' : '#f4f4f5';
         ctx.fillText(n.tag, lx, ly);
       }
     }

@@ -55,10 +55,10 @@ export function renderRadialMix(svgContainer, legendContainer, mode = 'sdr', yea
     centerBig = String(counts.total);
     centerSmall = `${year} FX`;
     items = [
-      { label: 'Resilient (≤ CL)', pct: (counts.safe / counts.total) * 100, count: counts.safe, color: '#5EEAD4' },
-      { label: 'Elevated (CL–UCL)', pct: (counts.warn / counts.total) * 100, count: counts.warn, color: '#6BE0FF' },
-      { label: `Out of Control (> ${L}σ)`, pct: (counts.crit / counts.total) * 100, count: counts.crit, color: '#FF7466' },
-      { label: `Strong Outlier (< −${L}σ)`, pct: (counts.strong / counts.total) * 100, count: counts.strong, color: '#818CF8' }
+      { label: 'Resilient (≤ CL)', pct: (counts.safe / counts.total) * 100, count: counts.safe, color: '#22C55E' },
+      { label: 'Elevated (CL–UCL)', pct: (counts.warn / counts.total) * 100, count: counts.warn, color: '#60A5FA' },
+      { label: `Out of Control (> ${L}σ)`, pct: (counts.crit / counts.total) * 100, count: counts.crit, color: '#EF4444' },
+      { label: `Strong Outlier (< −${L}σ)`, pct: (counts.strong / counts.total) * 100, count: counts.strong, color: '#4ADE80' }
     ].filter((x) => x.count > 0 || x.label.startsWith('Out'));
   }
 
@@ -74,7 +74,7 @@ export function renderRadialMix(svgContainer, legendContainer, mode = 'sdr', yea
       cy,
       r: 65,
       fill: 'none',
-      stroke: 'rgba(140, 224, 250, 0.1)',
+      stroke: 'rgba(255, 255, 255, 0.1)',
       'stroke-width': 1
     })
   );
@@ -125,7 +125,7 @@ export function renderRadialMix(svgContainer, legendContainer, mode = 'sdr', yea
       x: cx,
       y: cy - 2,
       'text-anchor': 'middle',
-      fill: '#F2F8FC',
+      fill: '#F4F4F5',
       'font-size': 18,
       'font-weight': 800,
       'font-family': 'Inter, sans-serif'
@@ -136,7 +136,7 @@ export function renderRadialMix(svgContainer, legendContainer, mode = 'sdr', yea
       x: cx,
       y: cy + 12,
       'text-anchor': 'middle',
-      fill: '#A8C2D2',
+      fill: '#A1A1AA',
       'font-size': 8.5,
       'font-weight': 700,
       'letter-spacing': '0.07em'
@@ -230,14 +230,14 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
   const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, width: '100%', height: '100%', style: 'overflow:visible;' });
   const defs = el('defs');
   const gradCyan = el('linearGradient', { id: 'capCyan', x1: 0, y1: 0, x2: 0, y2: 1 });
-  gradCyan.appendChild(el('stop', { offset: '0%', 'stop-color': '#BDF6FF' }));
-  gradCyan.appendChild(el('stop', { offset: '100%', 'stop-color': '#38BDF8' }));
+  gradCyan.appendChild(el('stop', { offset: '0%', 'stop-color': '#93C5FD' }));
+  gradCyan.appendChild(el('stop', { offset: '100%', 'stop-color': '#3B82F6' }));
   const gradCrit = el('linearGradient', { id: 'capCrit', x1: 0, y1: 0, x2: 0, y2: 1 });
-  gradCrit.appendChild(el('stop', { offset: '0%', 'stop-color': '#FFD1C7' }));
-  gradCrit.appendChild(el('stop', { offset: '100%', 'stop-color': '#FF6B5E' }));
+  gradCrit.appendChild(el('stop', { offset: '0%', 'stop-color': '#FCA5A5' }));
+  gradCrit.appendChild(el('stop', { offset: '100%', 'stop-color': '#EF4444' }));
   const gradDim = el('linearGradient', { id: 'capDim', x1: 0, y1: 0, x2: 0, y2: 1 });
-  gradDim.appendChild(el('stop', { offset: '0%', 'stop-color': 'rgba(205,232,245,0.68)' }));
-  gradDim.appendChild(el('stop', { offset: '100%', 'stop-color': 'rgba(92,138,162,0.42)' }));
+  gradDim.appendChild(el('stop', { offset: '0%', 'stop-color': 'rgba(212,212,216,0.58)' }));
+  gradDim.appendChild(el('stop', { offset: '100%', 'stop-color': 'rgba(113,113,122,0.38)' }));
   defs.appendChild(gradCyan);
   defs.appendChild(gradCrit);
   defs.appendChild(gradDim);
@@ -254,7 +254,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         x2: w - padR,
         y1: ty,
         y2: ty,
-        stroke: tv === 0 && showZero ? 'rgba(140,224,250,0.28)' : 'rgba(255,255,255,0.055)',
+        stroke: tv === 0 && showZero ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.055)',
         'stroke-width': 1
       })
     );
@@ -263,7 +263,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         x: padL - 6,
         y: ty + 3,
         'text-anchor': 'end',
-        fill: '#89A8BA',
+        fill: '#A1A1AA',
         'font-size': 9.5,
         'font-weight': 600,
         'font-family': 'JetBrains Mono, monospace'
@@ -280,7 +280,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         x2: w - padR,
         y1: uclY,
         y2: uclY,
-        stroke: state.L >= 3 ? 'rgba(94, 234, 212, 0.7)' : 'rgba(255, 116, 102, 0.72)',
+        stroke: state.L >= 3 ? 'rgba(34, 197, 94, 0.7)' : 'rgba(239, 68, 68, 0.72)',
         'stroke-width': 1.2,
         'stroke-dasharray': '4 3'
       })
@@ -290,7 +290,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         x: w - padR,
         y: uclY - 4,
         'text-anchor': 'end',
-        fill: state.L >= 3 ? '#5EEAD4' : '#FF9F94',
+        fill: state.L >= 3 ? '#22C55E' : '#FCA5A5',
         'font-size': 9.5,
         'font-weight': 700,
         'font-family': 'JetBrains Mono, monospace'
@@ -338,7 +338,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
       x: cx,
       y: h - 5,
       'text-anchor': 'middle',
-      fill: b.active ? '#F2F8FC' : '#A8C2D2',
+      fill: b.active ? '#F4F4F5' : '#A1A1AA',
       'font-size': 9.5,
       'font-weight': b.active ? 700 : 600,
       'font-family': 'JetBrains Mono, monospace',
@@ -363,7 +363,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         width: tw,
         height: 17,
         rx: 8.5,
-        fill: activeTipInfo.crit ? '#FF8B80' : '#9BEEFF'
+        fill: activeTipInfo.crit ? '#EF4444' : '#D4D4D8'
       })
     );
     svg.appendChild(
@@ -371,7 +371,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
         x: tx + tw / 2,
         y: activeTipInfo.y + 11.5,
         'text-anchor': 'middle',
-        fill: '#031521',
+        fill: activeTipInfo.crit ? '#FFFFFF' : '#09090B',
         'font-size': 9.5,
         'font-weight': 800,
         'font-family': 'JetBrains Mono, monospace'
@@ -387,7 +387,7 @@ export function renderCapsuleTrajectory(container, mode, state, onSelect) {
 /**
  * 3. Sparkline Area Mini-Chart for 2×2 Study Overview KPI tiles
  */
-export function renderMiniSparkline(container, values, color = '#6BE0FF') {
+export function renderMiniSparkline(container, values, color = '#60A5FA') {
   const w = 130;
   const h = 38;
   const min = Math.min(...values);
@@ -412,7 +412,7 @@ export function renderMiniSparkline(container, values, color = '#6BE0FF') {
   svg.appendChild(defs);
   svg.appendChild(el('path', { d: areaD, fill: `url(#${id})` }));
   svg.appendChild(el('path', { d: lineD, fill: 'none', stroke: color, 'stroke-width': 2.1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-  svg.appendChild(el('circle', { cx: last[0].toFixed(1), cy: last[1].toFixed(1), r: 3.1, fill: '#F4FBFF', stroke: color, 'stroke-width': 1.5 }));
+  svg.appendChild(el('circle', { cx: last[0].toFixed(1), cy: last[1].toFixed(1), r: 3.1, fill: '#F4F4F5', stroke: color, 'stroke-width': 1.5 }));
   container.innerHTML = '';
   container.appendChild(svg);
 }
@@ -443,7 +443,7 @@ export function renderConfidenceSemiGauge(container, L = 2) {
         y1: y1.toFixed(1),
         x2: x2.toFixed(1),
         y2: y2.toFixed(1),
-        stroke: 'rgba(155,238,255,0.26)',
+        stroke: 'rgba(255,255,255,0.26)',
         'stroke-width': i % 5 === 0 ? 1.5 : 1.0
       })
     );
@@ -461,7 +461,7 @@ export function renderConfidenceSemiGauge(container, L = 2) {
     el('path', {
       d: `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`,
       fill: 'none',
-      stroke: L >= 3 ? '#5EEAD4' : '#6BE0FF',
+      stroke: L >= 3 ? '#22C55E' : '#60A5FA',
       'stroke-width': 8.5,
       'stroke-linecap': 'round',
       'stroke-dasharray': `${valLen} ${semi}`,
@@ -473,7 +473,7 @@ export function renderConfidenceSemiGauge(container, L = 2) {
       x: cx,
       y: cy - 8,
       'text-anchor': 'middle',
-      fill: '#F2F8FC',
+      fill: '#F4F4F5',
       'font-size': 17,
       'font-weight': 800,
       'font-family': 'Inter, sans-serif'
@@ -484,7 +484,7 @@ export function renderConfidenceSemiGauge(container, L = 2) {
       x: cx,
       y: cy + 6,
       'text-anchor': 'middle',
-      fill: '#A8C2D2',
+      fill: '#A1A1AA',
       'font-size': 9.5,
       'font-weight': 600,
       'font-family': 'JetBrains Mono, monospace'
@@ -525,7 +525,7 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
       y: yMap(lim.ucl),
       width: plotW,
       height: Math.max(2, yMap(lim.lcl) - yMap(lim.ucl)),
-      fill: 'rgba(107, 224, 255, 0.06)'
+      fill: 'rgba(59, 130, 246, 0.06)'
     })
   );
 
@@ -535,15 +535,15 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
     const yy = yMap(v);
     svg.appendChild(el('line', { x1: padL, x2: padL + plotW, y1: yy, y2: yy, stroke: 'rgba(255,255,255,0.055)' }));
     svg.appendChild(
-      el('text', { x: padL - 8, y: yy + 3.5, 'text-anchor': 'end', fill: '#89A8BA', 'font-size': 10, 'font-weight': 600, 'font-family': 'JetBrains Mono, monospace' }, `Rp ${(v / 1000).toFixed(0)}k`)
+      el('text', { x: padL - 8, y: yy + 3.5, 'text-anchor': 'end', fill: '#A1A1AA', 'font-size': 10, 'font-weight': 600, 'font-family': 'JetBrains Mono, monospace' }, `Rp ${(v / 1000).toFixed(0)}k`)
     );
   }
 
   // UCL, CL, LCL lines
   const lines = [
-    { val: lim.ucl, label: `UCL ${Math.round(lim.ucl).toLocaleString()}`, color: L >= 3 ? '#5EEAD4' : '#FF7466', dash: '6 4' },
-    { val: lim.cl, label: `CL  ${Math.round(lim.cl).toLocaleString()}`, color: '#9BEEFF', dash: '4 4' },
-    { val: lim.lcl, label: `LCL ${Math.round(lim.lcl).toLocaleString()}`, color: '#5EEAD4', dash: '6 4' }
+    { val: lim.ucl, label: `UCL ${Math.round(lim.ucl).toLocaleString()}`, color: L >= 3 ? '#22C55E' : '#EF4444', dash: '6 4' },
+    { val: lim.cl, label: `CL  ${Math.round(lim.cl).toLocaleString()}`, color: '#D4D4D8', dash: '4 4' },
+    { val: lim.lcl, label: `LCL ${Math.round(lim.lcl).toLocaleString()}`, color: '#22C55E', dash: '6 4' }
   ];
   lines.forEach((ln) => {
     const yy = yMap(ln.val);
@@ -558,7 +558,7 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
 
   // Main series path
   const dPath = data.map((d, i) => `${i === 0 ? 'M' : 'L'}${xMap(i).toFixed(1)},${yMap(d.idr).toFixed(1)}`).join(' ');
-  svg.appendChild(el('path', { d: dPath, fill: 'none', stroke: '#6BE0FF', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
+  svg.appendChild(el('path', { d: dPath, fill: 'none', stroke: '#60A5FA', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
 
   // X-axis labels every 6 months
   data.forEach((d, i) => {
@@ -568,7 +568,7 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
           x: xMap(i),
           y: h - 10,
           'text-anchor': i === data.length - 1 ? 'end' : 'middle',
-          fill: '#89A8BA',
+          fill: '#A1A1AA',
           'font-size': 9.5,
           'font-weight': 600,
           'font-family': 'JetBrains Mono, monospace'
@@ -582,9 +582,9 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
   if (aug22) {
     const ax = xMap(aug22.idx);
     const ay = yMap(aug22.idr);
-    svg.appendChild(el('line', { x1: ax, x2: ax, y1: ay + 6, y2: ay + 24, stroke: '#5EEAD4', 'stroke-width': 1 }));
+    svg.appendChild(el('line', { x1: ax, x2: ax, y1: ay + 6, y2: ay + 24, stroke: '#22C55E', 'stroke-width': 1 }));
     svg.appendChild(
-      el('text', { x: ax, y: ay + 34, 'text-anchor': 'middle', fill: '#5EEAD4', 'font-size': 9.2, 'font-weight': 700 }, 'Aug 2022 Peak Strength')
+      el('text', { x: ax, y: ay + 34, 'text-anchor': 'middle', fill: '#22C55E', 'font-size': 9.2, 'font-weight': 700 }, 'Aug 2022 Peak Strength')
     );
   }
   const apr26 = data[data.length - 1];
@@ -597,7 +597,7 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
         x: ax - 10,
         y: ay - 12,
         'text-anchor': 'end',
-        fill: breached ? '#FF9F94' : '#5EEAD4',
+        fill: breached ? '#FCA5A5' : '#22C55E',
         'font-size': 9.5,
         'font-weight': 800
       }, breached ? 'Apr 2026: Rp 23,757 (> UCL)' : 'Apr 2026: Masked at L = ' + L.toFixed(1))
@@ -614,8 +614,8 @@ export function renderFullStage1Chart(container, L = 2, onHoverPoint = () => {})
       cx: px,
       cy: py,
       r: breached || isPeak ? 5.2 : d.exact ? 3.8 : 2.6,
-      fill: breached ? '#FF7466' : isPeak ? '#5EEAD4' : d.exact ? '#FFFFFF' : '#6BE0FF',
-      stroke: '#04121D',
+      fill: breached ? '#EF4444' : isPeak ? '#22C55E' : d.exact ? '#FFFFFF' : '#60A5FA',
+      stroke: '#0D0E11',
       'stroke-width': 1.2,
       style: 'cursor:pointer;'
     });
@@ -657,7 +657,7 @@ export function renderFullStage2Chart(container, year = 2026, L = 2, selectedCod
       y: yMap(L),
       width: plotW,
       height: Math.max(2, yMap(-L) - yMap(L)),
-      fill: 'rgba(107, 224, 255, 0.055)'
+      fill: 'rgba(59, 130, 246, 0.055)'
     })
   );
 
@@ -665,15 +665,15 @@ export function renderFullStage2Chart(container, year = 2026, L = 2, selectedCod
     const yy = yMap(z);
     svg.appendChild(el('line', { x1: padL, x2: padL + plotW, y1: yy, y2: yy, stroke: 'rgba(255,255,255,0.05)' }));
     svg.appendChild(
-      el('text', { x: padL - 8, y: yy + 3.5, 'text-anchor': 'end', fill: '#89A8BA', 'font-size': 10, 'font-weight': 600, 'font-family': 'JetBrains Mono, monospace' }, fmtZ(z, 0))
+      el('text', { x: padL - 8, y: yy + 3.5, 'text-anchor': 'end', fill: '#A1A1AA', 'font-size': 10, 'font-weight': 600, 'font-family': 'JetBrains Mono, monospace' }, fmtZ(z, 0))
     );
   }
 
   // UCL / CL / LCL lines
   [
-    { val: L, label: `UCL +${L.toFixed(1)}`, color: '#FF7466', dash: '6 4' },
-    { val: 0, label: 'CL 0.0', color: '#9BEEFF', dash: '3 4' },
-    { val: -L, label: `LCL −${L.toFixed(1)}`, color: '#5EEAD4', dash: '6 4' }
+    { val: L, label: `UCL +${L.toFixed(1)}`, color: '#EF4444', dash: '6 4' },
+    { val: 0, label: 'CL 0.0', color: '#D4D4D8', dash: '3 4' },
+    { val: -L, label: `LCL −${L.toFixed(1)}`, color: '#22C55E', dash: '6 4' }
   ].forEach((ln) => {
     const yy = yMap(ln.val);
     svg.appendChild(el('line', { x1: padL, x2: padL + plotW, y1: yy, y2: yy, stroke: ln.color, 'stroke-width': 1.3, 'stroke-dasharray': ln.dash }));
@@ -689,7 +689,7 @@ export function renderFullStage2Chart(container, year = 2026, L = 2, selectedCod
       return `${i === 0 ? 'M' : 'L'}${xMap(i).toFixed(1)},${yMap(z).toFixed(1)}`;
     })
     .join(' ');
-  svg.appendChild(el('path', { d: pathD, fill: 'none', stroke: 'rgba(107, 224, 255, 0.5)', 'stroke-width': 1.25 }));
+  svg.appendChild(el('path', { d: pathD, fill: 'none', stroke: 'rgba(161, 161, 170, 0.45)', 'stroke-width': 1.25 }));
 
   // Sample x-axis labels so text never overlaps
   list.forEach((c, i) => {
@@ -699,7 +699,7 @@ export function renderFullStage2Chart(container, year = 2026, L = 2, selectedCod
           x: xMap(i),
           y: h - 10,
           'text-anchor': 'middle',
-          fill: c.isIDR ? '#FF9F94' : '#89A8BA',
+          fill: c.isIDR ? '#FCA5A5' : '#A1A1AA',
           'font-size': c.isIDR ? 10 : 9,
           'font-weight': c.isIDR ? 800 : 600,
           'font-family': 'JetBrains Mono, monospace'
@@ -720,8 +720,8 @@ export function renderFullStage2Chart(container, year = 2026, L = 2, selectedCod
       cx: px,
       cy: py,
       r: c.isIDR ? 5.8 : isSel ? 5.2 : c.isTop10 ? 3.8 : 2.3,
-      fill: c.isIDR ? '#FF5D52' : isSel ? '#FFFFFF' : cls.color,
-      stroke: c.isIDR || isSel ? '#FFFFFF' : 'rgba(3,14,23,0.65)',
+      fill: c.isIDR ? '#EF4444' : isSel ? '#FFFFFF' : cls.color,
+      stroke: c.isIDR || isSel ? '#FFFFFF' : 'rgba(9,9,11,0.72)',
       'stroke-width': c.isIDR || isSel ? 1.6 : 0.7,
       opacity: c.isIDR || isSel || c.isTop10 ? 1 : 0.72,
       style: 'cursor:pointer;'
@@ -737,7 +737,7 @@ export function renderFullStage2Chart(container, year = 2026, L = 2, selectedCod
           x: px,
           y: py - 10,
           'text-anchor': 'middle',
-          fill: z > L ? '#FFB3AA' : '#9BEEFF',
+          fill: z > L ? '#FCA5A5' : '#D4D4D8',
           'font-size': 9.8,
           'font-weight': 800,
           'font-family': 'JetBrains Mono, monospace'
@@ -774,7 +774,7 @@ export function renderPopoverMiniChart(container, currency, activeYear = 2026, L
   const defs = el('defs');
   const grad = el('linearGradient', { id: 'popAreaGrad', x1: 0, y1: 0, x2: 0, y2: 1 });
   const curZ = currency.yearly[activeYear] ?? currency.z2026;
-  const strokeColor = curZ > L ? '#FF7466' : '#6BE0FF';
+  const strokeColor = curZ > L ? '#EF4444' : '#60A5FA';
   grad.appendChild(el('stop', { offset: '0%', 'stop-color': strokeColor, 'stop-opacity': 0.36 }));
   grad.appendChild(el('stop', { offset: '100%', 'stop-color': strokeColor, 'stop-opacity': 0.02 }));
   defs.appendChild(grad);
@@ -782,9 +782,9 @@ export function renderPopoverMiniChart(container, currency, activeYear = 2026, L
 
   // Subtle horizontal UCL + CL reference lines
   const uclY = yMap(L);
-  svg.appendChild(el('line', { x1: padL, x2: w - padR, y1: uclY, y2: uclY, stroke: L >= 3 ? 'rgba(94,234,212,0.58)' : 'rgba(255,116,102,0.62)', 'stroke-width': 1, 'stroke-dasharray': '4 3' }));
+  svg.appendChild(el('line', { x1: padL, x2: w - padR, y1: uclY, y2: uclY, stroke: L >= 3 ? 'rgba(34,197,94,0.58)' : 'rgba(239,68,68,0.62)', 'stroke-width': 1, 'stroke-dasharray': '4 3' }));
   const clY = yMap(0);
-  svg.appendChild(el('line', { x1: padL, x2: w - padR, y1: clY, y2: clY, stroke: 'rgba(155,238,255,0.22)', 'stroke-width': 0.9 }));
+  svg.appendChild(el('line', { x1: padL, x2: w - padR, y1: clY, y2: clY, stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 0.9 }));
 
   const pts = values.map((v, i) => [xMap(i), yMap(v)]);
   const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
@@ -797,9 +797,9 @@ export function renderPopoverMiniChart(container, currency, activeYear = 2026, L
     const [px, py] = pts[i];
     const isAct = yr === activeYear;
     if (isAct || i === years.length - 1) {
-      svg.appendChild(el('circle', { cx: px, cy: py, r: isAct ? 4.2 : 2.6, fill: values[i] > L ? '#FF7466' : '#9BEEFF', stroke: '#04131E', 'stroke-width': 1.2 }));
+      svg.appendChild(el('circle', { cx: px, cy: py, r: isAct ? 4.2 : 2.6, fill: values[i] > L ? '#EF4444' : '#D4D4D8', stroke: '#0D0E11', 'stroke-width': 1.2 }));
     }
-    svg.appendChild(el('text', { x: px, y: h - 5, 'text-anchor': 'middle', fill: isAct ? '#F2F8FC' : '#89A8BA', 'font-size': 9, 'font-weight': isAct ? 700 : 600, 'font-family': 'JetBrains Mono, monospace' }, String(yr).slice(2)));
+    svg.appendChild(el('text', { x: px, y: h - 5, 'text-anchor': 'middle', fill: isAct ? '#F4F4F5' : '#A1A1AA', 'font-size': 9, 'font-weight': isAct ? 700 : 600, 'font-family': 'JetBrains Mono, monospace' }, String(yr).slice(2)));
   });
 
   container.innerHTML = '';
