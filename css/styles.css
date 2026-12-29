@@ -410,7 +410,6 @@ a {
   justify-content: center;
   gap: 6px;
   height: 32px;
-  min-width: 162px;
   padding: 0 12px;
   white-space: nowrap;
   border-radius: var(--radius-pill);
@@ -840,7 +839,7 @@ a {
 /* Mini zoom/reset controls inside bottom-left */
 .globe-zoom-bar {
   position: absolute;
-  left: 84px;
+  left: 112px;
   bottom: 8px;
   z-index: 14;
   display: flex;
@@ -2049,6 +2048,9 @@ tbody tr.is-idr {
   .topbar {
     height: 46px;
     flex-shrink: 0;
+  }
+  .l-toggle-pill {
+    min-width: 196px;
   }
   .workspace-frame {
     flex: 1;

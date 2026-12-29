@@ -23,7 +23,7 @@ import {
   oneSidedConfidencePct,
   twoSidedConfidencePct
 } from './paper-data.js';
-import { RupiahGlobe } from './globe.js?v=craft10';
+import { RupiahGlobe } from './globe.js?v=craft11';
 import {
   renderCapsuleTrajectory,
   renderConfidenceSemiGauge,
@@ -767,6 +767,7 @@ function init() {
   $('#traj-mode-select').addEventListener('change', (e) => {
     state.trajMode = e.target.value;
     renderOverviewCharts();
+    if (state.lang === 'id') applyLanguage('id');
   });
 
   // Play progression buttons
@@ -803,6 +804,7 @@ function init() {
       else if (state.view === 'timeline') renderStage1View();
       else if (state.view === 'global155') renderStage2View();
       else if (state.view === 'yearly') renderYearlyView();
+      if (state.lang === 'id') applyLanguage('id');
     }, 120);
   });
 
