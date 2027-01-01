@@ -17,7 +17,7 @@ import {
   fmtIDR,
   fmtZ,
   twoSidedConfidencePct
-} from './paper-data.js?v=polish14';
+} from './paper-data.js?v=unslop15';
 
 function el(tag, attrs = {}, text = null) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -778,4 +778,254 @@ export function renderPopoverMiniChart(container, currency, activeYear = 2026, L
 
   container.innerHTML = '';
   container.appendChild(svg);
+}
+
+/**
+ * 8. Unslop Elevation-Style Real-Time X̄ Control Spline Chart
+ * Inspired by pierredelcourr's Stelvio Pass elevation profile: minimal dark area fill,
+ * active glowing dot, vertical hairline milestone pins, and drag/click scrubbing across years.
+ */
+export function renderElevationControlChart(container, state, onScrubYear = () => {}, onHoverPoint = () => {}) {
+  const data = IDR_MONTHLY_SERIES;
+  const lim = computeControlLimits(data.map((d) => d.idr), state.L);
+  const isId = state.lang === 'id';
+  const w = Math.max(320, Math.round(container.clientWidth || 760));
+  const h = Math.max(96, Math.min(132, Math.round(container.clientHeight || 118)));
+  const padL = 16;
+  const padR = 16;
+  const padT = 24;
+  const padB = 28;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const yMin = Math.min(18600, lim.lcl - 250);
+  const yMax = Math.max(24200, lim.ucl + 350);
+  const xMap = (i) => padL + (i / (data.length - 1)) * plotW;
+  const yMap = (v) => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+  const yearEndIdx = { 2022: 20, 2023: 32, 2024: 44, 2025: 56, 2026: 60 };
+  const activeIdx = yearEndIdx[state.year] ?? 60;
+  const activePt = data[activeIdx];
+  const activeYearZ = { 2022: -0.78, 2023: -0.14, 2024: 0.58, 2025: 2.14, 2026: 2.51927 }[state.year] ?? 2.51927;
+  const breached = activeYearZ > state.L;
+
+  const svg = el('svg', {
+    viewBox: `0 0 ${w} ${h}`,
+    width: '100%',
+    height: h,
+    role: 'img',
+    'aria-label': isId
+      ? 'Grafik kurva nilai tukar IDR terhadap SDR 2021 sampai 2026 dengan penanda batas kendali UCL'
+      : 'IDR to SDR control curve from 2021 to 2026 with UCL reference line',
+    style: 'display:block; cursor:ew-resize; touch-action:pan-y; user-select:none;'
+  });
+
+  const defs = el('defs');
+  const areaGrad = el('linearGradient', { id: 'elevArea', x1: 0, y1: 0, x2: 0, y2: 1 });
+  areaGrad.appendChild(el('stop', { offset: '0%', 'stop-color': '#F5F7FA', 'stop-opacity': 0.14 }));
+  areaGrad.appendChild(el('stop', { offset: '100%', 'stop-color': '#F5F7FA', 'stop-opacity': 0.0 }));
+  defs.appendChild(areaGrad);
+
+  const glowFilter = el('radialGradient', { id: 'elevDotGlow', cx: '50%', cy: '50%', r: '50%' });
+  const glowColor = breached ? '#EF4444' : '#4ADE80';
+  glowFilter.appendChild(el('stop', { offset: '0%', 'stop-color': glowColor, 'stop-opacity': 0.65 }));
+  glowFilter.appendChild(el('stop', { offset: '100%', 'stop-color': glowColor, 'stop-opacity': 0 }));
+  defs.appendChild(glowFilter);
+  svg.appendChild(defs);
+
+  // Subtle horizontal CL & UCL hairlines
+  const clY = yMap(lim.cl);
+  svg.appendChild(el('line', { x1: padL, x2: w - padR, y1: clY, y2: clY, stroke: 'rgba(255,255,255,0.10)', 'stroke-width': 1, 'stroke-dasharray': '2 5' }));
+  svg.appendChild(el('text', { x: padL + 2, y: clY - 4, fill: 'rgba(245,247,250,0.34)', 'font-size': 9, 'font-weight': 600, 'font-family': 'JetBrains Mono, monospace' }, 'CL'));
+
+  const uclY = yMap(lim.ucl);
+  if (uclY >= padT - 12 && uclY <= padT + plotH) {
+    svg.appendChild(
+      el('line', {
+        x1: padL,
+        x2: w - padR,
+        y1: uclY,
+        y2: uclY,
+        stroke: state.L >= 3 ? 'rgba(74, 222, 128, 0.45)' : 'rgba(239, 68, 68, 0.50)',
+        'stroke-width': 1,
+        'stroke-dasharray': '4 4'
+      })
+    );
+    svg.appendChild(
+      el('text', {
+        x: w - padR - 2,
+        y: uclY - 4,
+        'text-anchor': 'end',
+        fill: state.L >= 3 ? 'rgba(74, 222, 128, 0.85)' : 'rgba(252, 165, 165, 0.88)',
+        'font-size': 9,
+        'font-weight': 600,
+        'font-family': 'JetBrains Mono, monospace'
+      }, `UCL (L=${state.L.toFixed(1)})`)
+    );
+  }
+
+  // Smooth curve path helper (quadratic midpoint smoothing)
+  const pts = data.map((d, i) => [xMap(i), yMap(d.idr)]);
+  const buildSmooth = (slicePts) => {
+    if (slicePts.length < 2) return '';
+    let dStr = `M${slicePts[0][0].toFixed(1)},${slicePts[0][1].toFixed(1)}`;
+    for (let i = 1; i < slicePts.length - 1; i++) {
+      const mx = (slicePts[i][0] + slicePts[i + 1][0]) / 2;
+      const my = (slicePts[i][1] + slicePts[i + 1][1]) / 2;
+      dStr += ` Q${slicePts[i][0].toFixed(1)},${slicePts[i][1].toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`;
+    }
+    const last = slicePts[slicePts.length - 1];
+    dStr += ` L${last[0].toFixed(1)},${last[1].toFixed(1)}`;
+    return dStr;
+  };
+
+  const fullPath = buildSmooth(pts);
+  const bottomY = padT + plotH;
+  const areaPath = `${fullPath} L${pts[pts.length - 1][0].toFixed(1)},${bottomY} L${pts[0][0].toFixed(1)},${bottomY} Z`;
+  svg.appendChild(el('path', { d: areaPath, fill: 'url(#elevArea)' }));
+
+  // Inactive tail spline
+  const tailPts = pts.slice(activeIdx);
+  if (tailPts.length >= 2) {
+    svg.appendChild(
+      el('path', {
+        d: buildSmooth(tailPts),
+        fill: 'none',
+        stroke: 'rgba(245, 247, 250, 0.28)',
+        'stroke-width': 1.35,
+        'stroke-linecap': 'round'
+      })
+    );
+  }
+
+  // Active bright white spline
+  const headPts = pts.slice(0, activeIdx + 1);
+  if (headPts.length >= 2) {
+    svg.appendChild(
+      el('path', {
+        d: buildSmooth(headPts),
+        fill: 'none',
+        stroke: '#F5F7FA',
+        'stroke-width': 1.9,
+        'stroke-linecap': 'round'
+      })
+    );
+  }
+
+  // Baseline axis hairline
+  svg.appendChild(el('line', { x1: padL, x2: w - padR, y1: bottomY, y2: bottomY, stroke: 'rgba(255,255,255,0.08)', 'stroke-width': 1 }));
+
+  // Milestone pins (Apr 2021 start, Aug 2022 peak strength, Apr 2026 final breach)
+  const drawPin = (idx, title, valStr, align, dotColor) => {
+    const [px, py] = pts[idx];
+    if (Math.abs(idx - activeIdx) < 4 && idx !== activeIdx) return;
+    svg.appendChild(el('line', { x1: px, x2: px, y1: py, y2: bottomY, stroke: 'rgba(255,255,255,0.14)', 'stroke-width': 1 }));
+    svg.appendChild(el('circle', { cx: px, cy: py, r: 2.6, fill: dotColor, stroke: '#07080A', 'stroke-width': 1.1 }));
+    svg.appendChild(
+      el('text', {
+        x: px,
+        y: bottomY + 12,
+        'text-anchor': align,
+        fill: 'rgba(245,247,250,0.48)',
+        'font-size': 9.5,
+        'font-weight': 500,
+        'font-family': 'Inter, sans-serif'
+      }, title)
+    );
+    svg.appendChild(
+      el('text', {
+        x: px,
+        y: bottomY + 23,
+        'text-anchor': align,
+        fill: 'rgba(245,247,250,0.72)',
+        'font-size': 9.5,
+        'font-weight': 600,
+        'font-family': 'JetBrains Mono, monospace'
+      }, valStr)
+    );
+  };
+
+  drawPin(0, "Apr '21", '20.699', 'start', 'rgba(245,247,250,0.62)');
+  drawPin(16, isId ? "Agu '22 · Kuat" : "Aug '22 · Peak", '19.240', 'middle', '#4ADE80');
+  if (activeIdx !== 60) {
+    drawPin(60, "Apr '26", '23.757', 'end', state.L >= 3 ? '#4ADE80' : '#EF4444');
+  }
+
+  // Glowing live active dot + vertical hairline stem
+  const [ax, ay] = pts[activeIdx];
+  svg.appendChild(el('line', { x1: ax, x2: ax, y1: ay, y2: bottomY, stroke: glowColor, 'stroke-width': 1, 'stroke-opacity': 0.48 }));
+  svg.appendChild(el('circle', { cx: ax, cy: ay, r: 12, fill: 'url(#elevDotGlow)' }));
+  svg.appendChild(el('circle', { cx: ax, cy: ay, r: 4.3, fill: glowColor, stroke: '#F5F7FA', 'stroke-width': 1.5 }));
+
+  const activeAnchor = activeIdx <= 12 ? 'start' : activeIdx >= 50 ? 'end' : 'middle';
+  const activeTopLabel = isId
+    ? `${state.year} · ${fmtZ(activeYearZ, 2).replace('.', ',')}σ`
+    : `${state.year} · ${fmtZ(activeYearZ, 2)}σ`;
+  svg.appendChild(
+    el('text', {
+      x: ax,
+      y: bottomY + 12,
+      'text-anchor': activeAnchor,
+      fill: '#F5F7FA',
+      'font-size': 9.8,
+      'font-weight': 700,
+      'font-family': 'Inter, sans-serif'
+    }, activeTopLabel)
+  );
+  svg.appendChild(
+    el('text', {
+      x: ax,
+      y: bottomY + 23,
+      'text-anchor': activeAnchor,
+      fill: breached ? '#FCA5A5' : '#86EFAC',
+      'font-size': 9.5,
+      'font-weight': 600,
+      'font-family': 'JetBrains Mono, monospace'
+    }, `Rp ${Math.round(activePt.idr).toLocaleString(isId ? 'id-ID' : 'en-US')}`)
+  );
+
+  // Subtle interactive scrub overlay across the full chart width
+  const pickIndex = (clientX) => {
+    const rect = svg.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientX - rect.left - (padL / w) * rect.width) / ((plotW / w) * rect.width)));
+    return Math.round(frac * (data.length - 1));
+  };
+  const nearestYearForIdx = (idx) => {
+    if (idx <= 26) return 2022;
+    if (idx <= 38) return 2023;
+    if (idx <= 50) return 2024;
+    if (idx <= 58) return 2025;
+    return 2026;
+  };
+
+  let scrubbing = false;
+  const hitRect = el('rect', { x: 0, y: 0, width: w, height: h, fill: 'transparent' });
+  hitRect.addEventListener('pointerdown', (e) => {
+    scrubbing = true;
+    hitRect.setPointerCapture?.(e.pointerId);
+    const yr = nearestYearForIdx(pickIndex(e.clientX));
+    onScrubYear(yr);
+  });
+  hitRect.addEventListener('pointermove', (e) => {
+    const idx = pickIndex(e.clientX);
+    if (scrubbing) {
+      const yr = nearestYearForIdx(idx);
+      if (yr !== state.year) onScrubYear(yr);
+    } else {
+      onHoverPoint(data[idx], lim, e.clientX, e.clientY);
+    }
+  });
+  hitRect.addEventListener('pointerup', (e) => {
+    scrubbing = false;
+    hitRect.releasePointerCapture?.(e.pointerId);
+  });
+  hitRect.addEventListener('pointerleave', () => {
+    scrubbing = false;
+    onHoverPoint(null, lim, 0, 0);
+  });
+  svg.appendChild(hitRect);
+
+  container.innerHTML = '';
+  container.appendChild(svg);
+  return lim;
 }

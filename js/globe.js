@@ -17,7 +17,7 @@ import {
   TOP10_TABLE2,
   classifyZ,
   fmtZ
-} from './paper-data.js?v=polish14';
+} from './paper-data.js?v=unslop15';
 
 const TOPO_URL = 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js';
 const ATLAS_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json';
@@ -439,28 +439,26 @@ export class RupiahGlobe {
     this._oceanCache.height = ch;
     const octx = this._oceanCache.getContext('2d');
     octx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    // Opaque deep-ocean base matching alpha:false canvas
-    octx.fillStyle = '#0b0c0f';
+    // Matte obsidian studio sphere (matches unslop dark cockpit canvas)
+    octx.fillStyle = '#07080a';
     octx.fillRect(0, 0, w, h);
     octx.beginPath();
     octx.arc(cx, cy, baseR, 0, Math.PI * 2);
     octx.clip();
 
-    // Rich luxurious multi-stop ocean lens inspired by Fjora's sunlit turquoise pen
     const grad = octx.createRadialGradient(
-      cx - baseR * 0.22, cy - baseR * 0.24, baseR * 0.05,
+      cx - baseR * 0.22, cy - baseR * 0.26, baseR * 0.04,
       cx, cy, baseR * 1.06
     );
-    grad.addColorStop(0, '#3a3d46');
-    grad.addColorStop(0.24, '#272930');
-    grad.addColorStop(0.58, '#17181d');
-    grad.addColorStop(0.88, '#0e0f13');
-    grad.addColorStop(1, '#08090b');
+    grad.addColorStop(0, '#262932');
+    grad.addColorStop(0.28, '#16181e');
+    grad.addColorStop(0.64, '#0d0e12');
+    grad.addColorStop(1, '#07080a');
     octx.fillStyle = grad;
     octx.fillRect(0, 0, w, h);
 
     // Subtle concentric depth rings
-    octx.strokeStyle = 'rgba(244, 244, 245, 0.08)';
+    octx.strokeStyle = 'rgba(244, 244, 245, 0.05)';
     octx.lineWidth = 1;
     for (let f = 0.24; f <= 0.88; f += 0.16) {
       octx.beginPath();
@@ -468,7 +466,7 @@ export class RupiahGlobe {
       octx.stroke();
     }
 
-    // Specular glass Fresnel rim
+    // Restrained matte Fresnel rim
     this._rimCache.width = cw;
     this._rimCache.height = ch;
     const rctx = this._rimCache.getContext('2d');
@@ -478,13 +476,13 @@ export class RupiahGlobe {
     rctx.arc(cx, cy, baseR, 0, Math.PI * 2);
     rctx.clip();
     const rim = rctx.createRadialGradient(
-      cx - baseR * 0.24, cy - baseR * 0.28, baseR * 0.50,
+      cx - baseR * 0.24, cy - baseR * 0.28, baseR * 0.54,
       cx, cy, baseR
     );
-    rim.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
-    rim.addColorStop(0.68, 'rgba(0, 0, 0, 0)');
-    rim.addColorStop(0.92, 'rgba(228, 228, 231, 0.24)');
-    rim.addColorStop(1, 'rgba(255, 255, 255, 0.44)');
+    rim.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+    rim.addColorStop(0.72, 'rgba(0, 0, 0, 0)');
+    rim.addColorStop(0.94, 'rgba(228, 228, 231, 0.14)');
+    rim.addColorStop(1, 'rgba(255, 255, 255, 0.22)');
     rctx.fillStyle = rim;
     rctx.fillRect(0, 0, w, h);
   }

@@ -41,6 +41,13 @@ const EXACT_MAP_ID = {
   'Resilient': 'Tangguh',
   'Strong Outlier': 'Sangat Kuat',
   'Year': 'Tahun',
+  'IDR · Out of Control': 'IDR · Di Luar Kendali',
+  'Currency Focus': 'Fokus Mata Uang',
+  'Timeline': 'Linimasa',
+  'All 155 →': 'Semua 155 →',
+  'Sensitivity (L)': 'Sensitivitas (L)',
+  'SNSA V Paper': 'Makalah SNSA V',
+  'Abstract, Cite & CSV →': 'Abstrak, Sitasi & CSV →',
   'Table 2': 'Tabel 2',
   'Tbl 2': 'Tabel 2',
   'Aug 2022': 'Agu 2022',
@@ -201,8 +208,8 @@ export function applyLanguage(lang) {
   if (searchInput) {
     searchInput.placeholder =
       target === 'id'
-        ? 'Cari 155 mata uang, kode ISO, negara...'
-        : 'Search 155 currencies, ISO code, country...';
+        ? 'Cari 155 FX...'
+        : 'Search 155 FX...';
   }
 
   document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
