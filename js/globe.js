@@ -17,7 +17,7 @@ import {
   TOP10_TABLE2,
   classifyZ,
   fmtZ
-} from './paper-data.js?v=unslop15';
+} from './paper-data.js?v=unslop16';
 
 const TOPO_URL = 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js';
 const ATLAS_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json';

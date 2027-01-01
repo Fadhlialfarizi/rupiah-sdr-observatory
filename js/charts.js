@@ -17,7 +17,7 @@ import {
   fmtIDR,
   fmtZ,
   twoSidedConfidencePct
-} from './paper-data.js?v=unslop15';
+} from './paper-data.js?v=unslop16';
 
 function el(tag, attrs = {}, text = null) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -793,8 +793,8 @@ export function renderElevationControlChart(container, state, onScrubYear = () =
   const h = Math.max(96, Math.min(132, Math.round(container.clientHeight || 118)));
   const padL = 16;
   const padR = 16;
-  const padT = 24;
-  const padB = 28;
+  const padT = 22;
+  const padB = 30;
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
 
@@ -853,7 +853,7 @@ export function renderElevationControlChart(container, state, onScrubYear = () =
     );
     svg.appendChild(
       el('text', {
-        x: w - padR - 2,
+        x: w - padR - 14,
         y: uclY - 4,
         'text-anchor': 'end',
         fill: state.L >= 3 ? 'rgba(74, 222, 128, 0.85)' : 'rgba(252, 165, 165, 0.88)',

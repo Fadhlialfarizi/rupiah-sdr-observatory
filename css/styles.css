@@ -549,8 +549,9 @@ a {
 
 .elevation-chart-area {
   width: 100%;
-  height: 122px;
+  height: 124px;
   position: relative;
+  overflow: visible;
 }
 
 /* ---------- RIGHT: MATTE OBSIDIAN PANEL ---------- */
@@ -1639,7 +1640,7 @@ tbody tr.is-idr { background: rgba(59, 130, 246, 0.10); }
   .hero-subtitle { font-size: 12px; margin-top: 5px; }
   .hero-kpis { gap: 12px; padding: 10px 0; }
   .hkpi-val { font-size: 22px; }
-  .elevation-chart-area { height: 102px; }
+  .elevation-chart-area { height: 112px; }
   .globe-collar-wrap { width: min(52vw, 66dvh, 470px); }
   .panel-focus { padding: 14px 18px 10px; gap: 8px; }
   .focus-iso-box { width: 42px; height: 42px; font-size: 12px; }
@@ -1709,15 +1710,23 @@ tbody tr.is-idr { background: rgba(59, 130, 246, 0.10); }
   .desktop-lang { display: none; }
 
   .cockpit-hero {
-    padding: 18px 16px 14px;
-    gap: 16px;
+    padding: 14px 16px 14px;
+    gap: 12px;
     min-height: 0;
     justify-content: flex-start;
+  }
+  .hero-meta {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .hero-meta > span,
+  .hero-meta > a {
+    white-space: nowrap;
   }
   .hero-globe-layer {
     position: relative;
     inset: auto;
-    height: 310px;
+    height: 268px;
     display: grid;
     place-items: center;
     order: 2;
@@ -1730,14 +1739,14 @@ tbody tr.is-idr { background: rgba(59, 130, 246, 0.10); }
   .globe-aura-canvas {
     left: 50%;
     top: 50%;
-    width: min(94vw, 350px);
+    width: min(92vw, 315px);
     opacity: 0.45;
   }
   .globe-collar-wrap {
     position: relative;
     left: auto;
     top: auto;
-    width: min(80vw, 290px);
+    width: min(74vw, 258px);
     transform: scale(var(--globe-scale, 1));
   }
   .hero-header { order: 1; max-width: none; }

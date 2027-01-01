@@ -23,16 +23,16 @@ import {
   fmtZ,
   oneSidedConfidencePct,
   twoSidedConfidencePct
-} from './paper-data.js?v=unslop15';
-import { RupiahGlobe } from './globe.js?v=unslop15';
+} from './paper-data.js?v=unslop16';
+import { RupiahGlobe } from './globe.js?v=unslop16';
 import {
   renderCapsuleTrajectory,
   renderElevationControlChart,
   renderFullStage1Chart,
   renderFullStage2Chart,
   renderRadialMix
-} from './charts.js?v=unslop15';
-import { applyLanguage, getSavedLanguage } from './i18n.js?v=unslop15';
+} from './charts.js?v=unslop16';
+import { applyLanguage, getSavedLanguage } from './i18n.js?v=unslop16';
 
 const state = {
   view: 'overview',
@@ -336,7 +336,7 @@ function updateCockpitUI() {
   // Bottom callout & white CTA
   const calloutIcon = $('#idr-alert-icon');
   if (calloutIcon) {
-    calloutIcon.className = `callout-icon ${breached ? 'crit' : 'safe'}`;
+    calloutIcon.setAttribute('class', `callout-icon ${breached ? 'crit' : 'safe'}`);
     calloutIcon.innerHTML = breached
       ? '<path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />'
       : '<path d="M20 6 9 17l-5-5" />';
